@@ -1,22 +1,24 @@
-import { convertBSONtoJS } from '$lib/bsonUtils';
-import { logger } from '$lib/logger';
-import type { ModmailThread } from '$lib/modmail';
-import { getMongodbClientFromId } from '$lib/server/mongodb';
 import { error } from '$lib/server/skUtils';
 import { getSharedThread } from '$lib/server/thread-sharing';
 import { decodeBase64UUID } from '$lib/uuid-utils';
 import { isAfter } from 'date-fns';
 import type { PageServerLoad } from './$types';
+import { tenantProvider } from '$lib/server/tenancy/createTenantProvider';
+import { MongoThreadRepository } from '$lib/server/repositories/mongoThreadRepository';
+import { convertBSONtoJS } from '$lib/bsonUtils';
+import type { ModmailThread } from '$lib/modmail';
 
-export const load = (async ({ params, locals }) => {
-	const id: string = decodeBase64UUID(params.id);
+const threadRepository = new MongoThreadRepository(tenantProvider);
+
+export const load = (async (event) => {
+	const id: string = decodeBase64UUID(event.params.id);
 
 	const shareSettings = await getSharedThread(id);
 	if (!shareSettings || !shareSettings.enabled) {
 		error(404, 'not found');
 	}
 	if (shareSettings.requireAuthentication !== false) {
-		if (!locals.session) {
+		if (!event.locals.session) {
 			error(401, 'authentication required');
 		}
 	}
@@ -25,23 +27,19 @@ export const load = (async ({ params, locals }) => {
 		error(404, 'not found');
 	}
 
-	const client = getMongodbClientFromId(shareSettings.tenantId);
-
-	if (!client) {
-		logger.error(
+	const tenant = await tenantProvider.getById(shareSettings.tenantId);
+	if (!tenant) {
+		event.locals.logger.error(
 			{ shareId: id, shareSettings },
 			'no mongodb client was found for the tenant ID this shared thread had stored. Have tenant IDs changed?'
 		);
 		error(500, 'failed to retrieve thread');
 	}
 
-	const modmailThread = await client
-		.db()
-		.collection('logs')
-		.findOne<ModmailThread>({ _id: shareSettings.threadId });
+	const modmailThread = await threadRepository.findById(tenant, shareSettings.threadId);
 
 	if (!modmailThread) {
-		logger.debug({ shareId: id, params: { id: params.id } }, 'Document not found');
+		event.locals.logger.debug({ shareId: id, params: { id: event.params.id } }, 'Document not found');
 		error(404, 'Not Found');
 	}
 

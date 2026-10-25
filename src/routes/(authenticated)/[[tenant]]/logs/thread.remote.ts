@@ -9,29 +9,27 @@ import type { Filter } from 'mongodb';
 import { redirect } from '@sveltejs/kit';
 import { urlWithSearchParams } from '$lib/searchParamUtils';
 import { paramsSchema } from './schema';
+import { MongoThreadRepository } from '$lib/server/repositories/mongoThreadRepository';
+import { tenantProvider } from '$lib/server/tenancy/createTenantProvider';
+
+const threadRepository = new MongoThreadRepository(tenantProvider);
 
 // Helper to guard and get common request values
 function guard() {
 	const req = getRequestEvent();
-	if (!req.locals.Tenant) {
+	const context = req.locals.tenantContext;
+	if (!context) {
 		logger.error('Tenant parameter is missing');
 		error(401, 'No tenant found', req);
 	}
-	const client = req.locals.Tenant.mongoThreadCollection;
-
-	if (!client) {
-		logger.error('MongoDB client not found');
-		error(500, `modmail server of id ${req.locals.Tenant.slug} not found`, req);
-	}
-
-	return { req, client };
+	return { req, tenant: context.tenant, repository: threadRepository };
 }
 
 export const getThread = query(z.string(), async (threadId) => {
-	const { req, client } = guard();
+	const { req, tenant, repository } = guard();
 
 	try {
-		const modmailThread = await client.findOne<ModmailThread>({ _id: threadId });
+		const modmailThread = await repository.findById(tenant, threadId);
 
 		if (!modmailThread) {
 			logger.debug(req.params.id, 'Document not found');
@@ -68,7 +66,7 @@ export const getThread = query(z.string(), async (threadId) => {
  * @throws If authentication fails or the database count operation errors.
  */
 export const getThreadPagination = query(paramsSchema.omit({ page: true }), async (params) => {
-	const { client } = guard();
+	const { tenant, repository } = guard();
 
 	const filter: Filter<ModmailThread> = {};
 
@@ -80,7 +78,7 @@ export const getThreadPagination = query(paramsSchema.omit({ page: true }), asyn
 		}
 	}
 
-	const threadCount = await client.countDocuments(filter);
+	const threadCount = (await repository.list(tenant, { filter, page: 1, pageSize: 1 })).threadCount;
 
 	return {
 		pageCount: Math.ceil(threadCount / params.pageSize),
@@ -90,7 +88,7 @@ export const getThreadPagination = query(paramsSchema.omit({ page: true }), asyn
 });
 
 export const getThreads = query(paramsSchema, async (params) => {
-	const { req, client } = guard();
+	const { req, tenant, repository } = guard();
 
 	const filter: Filter<ModmailThread> = {};
 
@@ -104,15 +102,11 @@ export const getThreads = query(paramsSchema, async (params) => {
 
 	try {
 		// sort logs by closed time, last message, and creation date
-		const [threadCount, modmailThreads] = await Promise.all([
-			client.countDocuments(filter),
-			client
-				.find(filter)
-				.sort({ created_at: -1, 'messages.timestamp': -1, closed_at: -1 })
-				.skip((params.page - 1) * params.pageSize)
-				.limit(params.pageSize)
-				.toArray()
-		]);
+		const { threadCount, threads: modmailThreads } = await repository.list(tenant, {
+			filter,
+			page: params.page,
+			pageSize: params.pageSize
+		});
 
 		const pageCount = Math.ceil(threadCount / params.pageSize);
 
@@ -152,15 +146,10 @@ export const getThreads = query(paramsSchema, async (params) => {
 
 
 export const getThreadsForUser = query(z.string(), async (userId) => {
-	const { req, client } = guard();
+	const { req, tenant, repository } = guard();
 	// get all threads where recipient.id or creator.id matches the userId, sorted by created_at desc
 	try {
-		const modmailThreads = await client
-			.find({
-				$or: [{ 'recipient.id': userId }, { 'creator.id': userId }]
-			})
-			.sort({ created_at: -1 })
-			.toArray();
+		const modmailThreads = await repository.findForUser(tenant, userId);
 		if (!modmailThreads) {
 			error(500, 'Failed to retrieve threads', req);
 		}
@@ -182,30 +171,9 @@ export const getThreadsForUser = query(z.string(), async (userId) => {
 });
 
 export const getUserAlsoKnownAs = query(z.string(), async (userId) => {
-	const { req, client } = guard();
+	const { req, tenant, repository } = guard();
 	try {
-		const threads = await client
-			.find({
-				$or: [{ 'recipient.id': userId }, { 'creator.id': userId }]
-			})
-			.project({ 'recipient': 1, 'creator': 1 })
-			.toArray();
-		if (!threads) {
-			error(500, 'Failed to retrieve threads', req);
-		}
-		const convertedThreads = convertBSONtoJS(threads) as ModmailThread[];
-
-		const userIds = new Set<string>();
-		convertedThreads.forEach((thread) => {
-			if (thread.recipient?.id && thread.recipient.id !== userId) {
-				userIds.add(thread.recipient.id);
-			}
-			if (thread.creator?.id && thread.creator.id !== userId) {
-				userIds.add(thread.creator.id);
-			}
-		});
-
-		return Array.from(userIds);
+		return await repository.findRelatedUsers(tenant, userId);
 	} catch (err) {
 		logger.error(err);
 		error(500, 'Internal Server Error', req);

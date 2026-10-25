@@ -1,14 +1,10 @@
 import { getRequestEvent, query } from '$app/server';
 import { logger } from '$lib/logger';
 import { error } from '$lib/server/skUtils';
-import { getTenants,Tenant } from '$lib/server/tenancy/tenant';
 import { CacheableDiscordApi } from '$lib/server/discord';
-import { getPermisionOrdinal } from '$lib/server/modmail/permissions';
-
-async function getGuildUserInfo(tenant:Tenant) {
-	const guildUserInfo = await discordApi.getGuildUserInfo(tenant.guildId);
-	return await tenant.getPermissionsLevel(guildUserInfo.roles || [], session.discordUserId)
-}
+import { tenantProvider } from '$lib/server/tenancy/createTenantProvider';
+import { DefaultTenantAuthorizationService } from '$lib/server/tenancy/tenantAuthorizationService';
+import { toPublicTenant } from '$lib/server/tenancy/publicTenant';
 
 export const getUserTenants = query(async () => {
 	const req = getRequestEvent();
@@ -31,7 +27,8 @@ export const getUserTenants = query(async () => {
 
 	// logger.debug({ loadStart }, `Guilds loaded in ${performance.now() - loadStart} ms`);
 
-	const tenants = await getTenants(guilds.map((guild) => guild.id));
+	const tenants = await tenantProvider.listByGuildIds(guilds.map((guild) => guild.id));
+	const authorization = new DefaultTenantAuthorizationService(tenantProvider);
 
 	// const roleFetchStart = performance.now();
 
@@ -50,8 +47,8 @@ export const getUserTenants = query(async () => {
 
 	const permissionLevels = await Promise.all(
 		guildRoles.map((a) =>
-			a.tenant
-				.getPermissionsLevel(a.roles, session.discordUserId)
+			authorization
+				.getPermissionLevel(a.tenant, session.discordUserId, a.roles)
 				.then((permissionLevel) => ({ tenant: a.tenant, permissionLevel }))
 				.catch((err) => {
 					// Catch any errors in mongodb instances
@@ -71,8 +68,7 @@ export const getUserTenants = query(async () => {
 			// Filter to tenants where user has SUPPORTER level or higher
 			.filter(
 				(item) =>
-					getPermisionOrdinal(item.permissionLevel ?? 'ANYONE') >=
-					getPermisionOrdinal('SUPPORTER')
+					item.permissionLevel !== undefined
 			)
 			// Map to tenant info object
 			.map((item) => ({
@@ -110,8 +106,8 @@ export const getActiveTenant = query(async () => {
 		error(401, 'Unauthorized: Discord access tokens not found', req);
 	}
 
-	const tenant = req.locals.Tenant;
-	return tenant?.toJSON();
+	const tenant = req.locals.tenantContext?.tenant;
+	return tenant ? toPublicTenant(tenant) : undefined;
 });
 
 export const getActiveTenantGuild = query(async () => {
@@ -129,28 +125,17 @@ export const getActiveTenantGuild = query(async () => {
 		error(401, 'Unauthorized: Discord access tokens not found', req);
 	}
 
-	const tenant = req.locals.Tenant;
+	const context = req.locals.tenantContext;
 	// get the discord guild info for the tenant
-	if (!tenant) {
+	if (!context) {
 		return undefined;
 	}
 
 	const discordApi = CacheableDiscordApi.fromSession(req.locals.discordAccessTokens);
 
 	return {
-		tenant: tenant.toJSON(),
-		permissionLevel: await discordApi.getGuildUserInfo(tenant.guildId).then((guildUserInfo) => {
-			return tenant
-				.getPermissionsLevel(guildUserInfo.roles || [], session.discordUserId)
-				.catch((err) => {
-					// Catch any errors in mongodb instances
-					logger.error(
-						{ err, tenant: tenant.slug },
-						'encountered an error getting permissions for tenant'
-					);
-					return undefined;
-				});
-		}),
-		guild: (await discordApi.getUserGuilds()).find((server) => server.id === tenant.guildId)
+		tenant: toPublicTenant(context.tenant),
+		permissionLevel: context.permissionLevel,
+		guild: (await discordApi.getUserGuilds()).find((server) => server.id === context.tenant.guildId)
 	};
 });

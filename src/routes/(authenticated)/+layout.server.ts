@@ -1,7 +1,7 @@
 import { CacheableDiscordApi } from '$lib/server/discord';
-import { getPermisionOrdinal } from '$lib/server/modmail/permissions';
 import { error } from '$lib/server/skUtils';
-import { getTenants } from '$lib/server/tenancy/tenant';
+import { tenantProvider } from '$lib/server/tenancy/createTenantProvider';
+import { DefaultTenantAuthorizationService } from '$lib/server/tenancy/tenantAuthorizationService';
 import type { LayoutServerLoad } from './$types';
 
 export const load = (async (event) => {
@@ -24,7 +24,8 @@ export const load = (async (event) => {
 
     logger.debug({ loadStart }, `Guilds loaded in ${performance.now() - loadStart} ms`);
 
-    const tenants = await getTenants(guildIds);
+    const tenants = await tenantProvider.listByGuildIds(guildIds);
+    const authorization = new DefaultTenantAuthorizationService(tenantProvider);
 
     const roleFetchStart = performance.now();
 
@@ -34,7 +35,7 @@ export const load = (async (event) => {
                 .then(guildUserInfo => ({
                     guildId: tenant.guildId,
                     roles: guildUserInfo.roles || [],
-                    tenant: tenant
+                    tenant
                 }))
         )));
 
@@ -42,7 +43,7 @@ export const load = (async (event) => {
 
     const permissionLevels = (await Promise.all(
         guildRoles.map(a =>
-            a.tenant.getPermissionsLevel(a.roles, session.discordUserId)
+            authorization.getPermissionLevel(a.tenant, session.discordUserId, a.roles)
                 .then(permissionLevel => ({ tenant: a.tenant, permissionLevel }))
                 .catch((err) => {
                     // Catch any errors in mongodb instances
@@ -56,7 +57,7 @@ export const load = (async (event) => {
 
 
     const filteredTenants = permissionLevels
-        .filter(item => getPermisionOrdinal(item.permissionLevel ?? "ANYONE") >= getPermisionOrdinal("SUPPORTER"))
+        .filter(item => item.permissionLevel !== undefined)
         .map(item => ({
             id: item.tenant.id,
             slug: item.tenant.slug,
@@ -77,7 +78,7 @@ export const load = (async (event) => {
     logger.debug({ userGulds: roleFetchStart - loadStart, roleFetch: roleFetchEnd - roleFetchStart, PermissionFetch: roleFetchEnd - permissionFetchEnd, permissionLevels: permissionFetchEnd - loadEnd }, `Tenants loaded in ${loadEnd - loadStart} ms (Guilds: ${roleFetchEnd - roleFetchStart} ms), `);
 
     return {
-        currentTenant: event.locals.Tenant?.slug,
+        currentTenant: event.locals.tenantContext?.tenant.slug,
         user: event.locals.user || null,
         tenants: filteredTenants,
         tenantInfo,

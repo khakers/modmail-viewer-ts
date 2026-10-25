@@ -1,5 +1,65 @@
-import type { TenantCatalog } from "../TenantCatalog";
-import type { TenantDefinition } from "../types";
+import { readFileSync } from 'node:fs';
+import { z } from 'zod';
+import type { TenantCatalog } from '../tenantCatalog';
+import type { TenantDefinition } from '../types';
+
+const tenantInputSchema = z.object({
+	id: z.string(),
+	slug: z.string(),
+	name: z.string().optional(),
+	title: z.string().optional(),
+	description: z.string().optional(),
+	connection_uri: z.string().optional(),
+	connectionUri: z.string().optional(),
+	guild_id: z.string().optional(),
+	guildId: z.string().optional(),
+	bot_id: z.string().optional(),
+	botId: z.string().optional(),
+	database_name: z.string().optional(),
+	databaseName: z.string().optional(),
+	thread_collection_name: z.string().optional(),
+	threadCollectionName: z.string().optional()
+});
+
+type TenantInput = z.infer<typeof tenantInputSchema>;
+
+function selectField(
+	input: TenantInput,
+	snakeCase: keyof TenantInput,
+	camelCase: keyof TenantInput,
+	field: string
+) {
+	const snakeValue = input[snakeCase];
+	const camelValue = input[camelCase];
+	if (snakeValue && camelValue && snakeValue !== camelValue) {
+		throw new Error(`Conflicting tenant fields: ${field}`);
+	}
+	return camelValue ?? snakeValue;
+}
+
+function normalizeTenant(input: TenantInput): TenantDefinition {
+	const connectionUri = selectField(input, 'connection_uri', 'connectionUri', 'connectionUri');
+	const guildId = selectField(input, 'guild_id', 'guildId', 'guildId');
+	const botId = selectField(input, 'bot_id', 'botId', 'botId');
+
+	if (!connectionUri || !guildId || !botId) {
+		throw new Error(`Tenant "${input.slug}" is missing required connection or identity fields`);
+	}
+
+	return {
+		id: input.id,
+		slug: input.slug,
+		name: input.name,
+		title: input.title,
+		description: input.description,
+		connectionUri,
+		guildId,
+		botId,
+		databaseName: selectField(input, 'database_name', 'databaseName', 'databaseName'),
+		threadCollectionName:
+			selectField(input, 'thread_collection_name', 'threadCollectionName', 'threadCollectionName') ?? 'logs'
+	};
+}
 
 export class JsonTenantCatalog implements TenantCatalog {
 	private readonly bySlug = new Map<string, TenantDefinition>();
@@ -18,6 +78,12 @@ export class JsonTenantCatalog implements TenantCatalog {
 			this.bySlug.set(definition.slug, definition);
 			this.byId.set(definition.id, definition);
 		}
+	}
+
+	static fromFile(path: string) {
+		const contents = readFileSync(path, 'utf8');
+		const parsed = z.array(tenantInputSchema).parse(JSON.parse(contents));
+		return new JsonTenantCatalog(parsed.map(normalizeTenant));
 	}
 
 	async getBySlug(slug: string) {
@@ -39,4 +105,6 @@ export class JsonTenantCatalog implements TenantCatalog {
 			allowed.has(tenant.guildId)
 		);
 	}
+
+	async close() {}
 }

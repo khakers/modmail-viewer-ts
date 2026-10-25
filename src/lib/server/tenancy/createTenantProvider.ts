@@ -2,12 +2,38 @@ import { env } from '$env/dynamic/private';
 import { DefaultTenantProvider } from './defaultTenantProvider';
 import { MongoTenantConnectionManager } from './mongoTenantConnectionManager';
 import { JsonTenantCatalog } from './sources/jsonTenantCatalog';
+import { SingleTenantCatalog } from './sources/singleTenantCatalog';
 import type { TenantProvider } from './tenantProvider';
 
-
 export function createTenantProvider(): TenantProvider {
+	const unsupportedCatalogVariables = [
+		'TENANT_POSTGRES_URI',
+		'TENANT_SQLITE_PATH',
+		'TENANT_MONGO_CATALOG_URI'
+	] as const;
+	const configuredUnsupportedCatalogs = unsupportedCatalogVariables.filter(
+		(variable) => env[variable]
+	);
+
+	if (env.TENANT_JSON && configuredUnsupportedCatalogs.length > 0) {
+		throw new Error(
+			`Multiple tenant catalogs configured: TENANT_JSON, ${configuredUnsupportedCatalogs.join(', ')}`
+		);
+	}
+	if (configuredUnsupportedCatalogs.length > 1) {
+		throw new Error(
+			`Multiple tenant catalogs configured: ${configuredUnsupportedCatalogs.join(', ')}`
+		);
+	}
+
+	if (configuredUnsupportedCatalogs.length > 0) {
+		throw new Error(
+			`Tenant catalog is not implemented: ${configuredUnsupportedCatalogs[0]}`
+		);
+	}
+
 	const catalog = env.TENANT_JSON
-		? new JsonTenantCatalog(env.TENANT_JSON)
+		? JsonTenantCatalog.fromFile(env.TENANT_JSON)
 		: new SingleTenantCatalog({
 				connectionUri: env.MONGODB_URI,
 				guildId: env.GUILD_ID,

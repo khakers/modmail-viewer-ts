@@ -10,4 +10,5 @@ export interface TenantProvider {
 
 	getClient(tenant: TenantDefinition): Promise<MongoClient>;
 	getDatabase(tenant: TenantDefinition): Promise<Db>;
+	close(): Promise<void>;
 }

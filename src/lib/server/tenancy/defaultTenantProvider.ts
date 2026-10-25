@@ -1,4 +1,4 @@
-import type { TenantCatalog } from './TenantCatalog';
+import type { TenantCatalog } from './tenantCatalog';
 import type { TenantConnectionManager } from './tenantConnectionManager';
 import type { TenantProvider } from './tenantProvider';
 import type { TenantDefinition } from './types';
@@ -31,5 +31,9 @@ export class DefaultTenantProvider implements TenantProvider {
 
 	getDatabase(tenant: TenantDefinition) {
 		return this.connections.getDatabase(tenant);
+	}
+
+	async close() {
+		await Promise.all([this.catalog.close(), this.connections.close()]);
 	}
 }

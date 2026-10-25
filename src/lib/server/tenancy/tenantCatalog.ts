@@ -6,4 +6,5 @@ export interface TenantCatalog {
 
 	list(): Promise<readonly TenantDefinition[]>;
 	listByGuildIds(guildIds: readonly string[]): Promise<readonly TenantDefinition[]>;
+	close(): Promise<void>;
 }

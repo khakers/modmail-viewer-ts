@@ -1,19 +1,48 @@
-import type { TenantCatalog } from "../TenantCatalog";
+import type { TenantCatalog } from '../tenantCatalog';
 import type { TenantDefinition } from "../types";
 
-class SingleTenantCatalog implements TenantCatalog {
-    getBySlug(slug: string): Promise<TenantDefinition | undefined> {
-        throw new Error("Method not implemented.");
+export interface SingleTenantCatalogOptions {
+    connectionUri?: string;
+    guildId?: string;
+    botId?: string;
+    databaseName?: string;
+    threadCollectionName?: string;
+}
+
+export class SingleTenantCatalog implements TenantCatalog {
+    private readonly tenant: TenantDefinition;
+
+    constructor(options: SingleTenantCatalogOptions) {
+        if (!options.connectionUri) throw new Error('MONGODB_URI is not set');
+        if (!options.guildId) throw new Error('GUILD_ID is not set');
+        if (!options.botId) throw new Error('BOT_ID is not set');
+
+        this.tenant = {
+            id: 'default',
+            slug: 'default',
+            guildId: options.guildId,
+            botId: options.botId,
+            connectionUri: options.connectionUri,
+            databaseName: options.databaseName,
+            threadCollectionName: options.threadCollectionName ?? 'logs'
+        };
     }
-    getById(id: string): Promise<TenantDefinition | undefined> {
-        throw new Error("Method not implemented.");
+
+    async getBySlug(slug: string) {
+        return slug === this.tenant.slug ? this.tenant : undefined;
     }
-    list(): Promise<readonly TenantDefinition[]> {
-        throw new Error("Method not implemented.");
+
+    async getById(id: string) {
+        return id === this.tenant.id ? this.tenant : undefined;
     }
-    listByGuildIds(guildIds: readonly string[]): Promise<readonly TenantDefinition[]> {
-        throw new Error("Method not implemented.");
+
+    async list() {
+        return [this.tenant] as const;
     }
-	// Produces one TenantDefinition from MONGODB_URI,
-	// GUILD_ID, BOT_ID, etc.
+
+    async listByGuildIds(guildIds: readonly string[]) {
+        return guildIds.includes(this.tenant.guildId) ? [this.tenant] : [];
+    }
+
+    async close() {}
 }
