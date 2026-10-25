@@ -1,4 +1,4 @@
-import type { Tenant } from '$lib/server/tenancy/tenant';
+import type { TenantContext } from '$lib/server/tenancy/TenantContext';
 import type pino from 'pino';
 import type { PartialGuild } from '$lib/server/discord';
 
@@ -20,8 +20,8 @@ declare global {
                 guilds: PartialGuild[];
 			}
 			session: import('$lib/server/auth').SessionValidationResult['session'];
-			Tenant?: Tenant; // The tenant information for the current request, if applicable
-			discordApiClient?: import('$lib/server/discord').CacheableDiscordApi; // The Discord API client for the current request, if applicable
+			tenantContext?: TenantContext;
+\			discordApiClient?: import('$lib/server/discord').CacheableDiscordApi; // The Discord API client for the current request, if applicable
 		}
 		// interface PageData {}
 		// interface PageState {}
