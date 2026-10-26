@@ -16,8 +16,6 @@ export const discord = new Discord(
 	env.OAUTH_REDIRECT_URI
 );
 
-class SessionHandler {}
-
 export const sessionCookieName = 'auth-session';
 
 export function generateSessionToken() {
@@ -59,7 +57,7 @@ export async function getDiscordRefreshToken(uid: string) {
 		.from(table.user)
 		.where(eq(table.user.uid, uid));
 
-	return result.token;
+	return result?.token;
 }
 
 export async function createSession(token: string, discordTokens: table.User) {
@@ -211,10 +209,12 @@ export async function invalidateAllSessions(uid: string) {
 		.where(eq(table.user.uid, uid));
 
 	logger.trace({ deleted }, 'invalidated sessions');
-	try {
-		await discord.revokeToken(result?.refreshToken);
-	} catch (e) {
-		logger.error({ err: e }, 'Refresh token revocation failed');
+	if (result?.refreshToken) {
+		try {
+			await discord.revokeToken(result.refreshToken);
+		} catch (e) {
+			logger.error({ err: e }, 'Refresh token revocation failed');
+		}
 	}
 }
 

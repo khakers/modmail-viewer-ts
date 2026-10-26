@@ -15,7 +15,11 @@ vi.mock('$lib/logger', () => ({
 	logger: { trace: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() }
 }));
 vi.mock('arctic', () => ({
-	Discord: vi.fn().mockImplementation(() => ({ revokeToken: vi.fn() }))
+	Discord: vi.fn(
+		class DiscordMock {
+			revokeToken = vi.fn();
+		}
+	)
 }));
 
 // Mock the database module
@@ -52,6 +56,7 @@ describe('auth', () => {
 		vi.mocked(dbModule).db = client as any;
 	});
 	afterEach(() => {
+		vi.restoreAllMocks();
 		db.close();
 	});
 
@@ -79,6 +84,21 @@ describe('auth', () => {
 			expect(rows[0].uid).toBe('real-uid');
 			expect(rows[0].refreshToken).toBe('refresh');
 		});
+
+		it('returns the refresh token for an existing user and undefined for an unknown user', async () => {
+			client
+				.insert(user)
+				.values({
+					uid: 'refresh-user',
+					refreshToken: 'refresh-token',
+					accessToken: 'access',
+					accessTokenExpiresAt: new Date(now.getTime() + 1000)
+				})
+				.run();
+
+			expect(await auth.getDiscordRefreshToken('refresh-user')).toBe('refresh-token');
+			expect(await auth.getDiscordRefreshToken('missing-user')).toBeUndefined();
+		});
 	});
 
 	describe('session creation', () => {
@@ -96,7 +116,7 @@ describe('auth', () => {
 
 			// Verify the session was created
 			const sessionId = sha256HashString(token);
-			
+
 			const dbSessions = client.select().from(session).where(eq(session.id, sessionId)).all();
 			expect(dbSessions).toHaveLength(1);
 			expect(dbSessions[0].discordUserId).toBe('u1');
@@ -120,10 +140,7 @@ describe('auth', () => {
 			};
 
 			// Create an existing user first
-			client
-				.insert(user)
-				.values(originalTokens)
-				.run();
+			client.insert(user).values(originalTokens).run();
 
 			// Create session with updated tokens for existing user
 			const updatedTokens = {
@@ -137,13 +154,17 @@ describe('auth', () => {
 
 			// Verify the session was created
 			const sessionId = sha256HashString(token);
-			
+
 			const dbSessions = client.select().from(session).where(eq(session.id, sessionId)).all();
 			expect(dbSessions).toHaveLength(1);
 			expect(dbSessions[0].discordUserId).toBe('existing-user');
 
 			// Verify the user was updated, not duplicated
-			const afterUsers = client.select().from(user).where(eq(user.uid, 'existing-user')).all();
+			const afterUsers = client
+				.select()
+				.from(user)
+				.where(eq(user.uid, 'existing-user'))
+				.all();
 			expect(afterUsers).toHaveLength(1); // Still only one user
 			expect(afterUsers[0].refreshToken).toBe('new-refresh'); // Updated tokens
 			expect(afterUsers[0].accessToken).toBe('new-access');
@@ -188,7 +209,7 @@ describe('auth', () => {
 		it('should return null for non-existent session', async () => {
 			const token = 'nonexistent-token';
 			const result = await auth.validateSessionToken(token);
-			
+
 			expect(result.session).toBeNull();
 			expect(result.user).toBeNull();
 		});
@@ -196,7 +217,7 @@ describe('auth', () => {
 		it('should delete and return null for expired session', async () => {
 			const token = 'expired-token';
 			const sessionId = sha256HashString(token);
-			
+
 			// Insert user first due to foreign key constraint
 			client
 				.insert(user)
@@ -221,24 +242,20 @@ describe('auth', () => {
 				.run();
 
 			const result = await auth.validateSessionToken(token);
-			
+
 			// Should return null for expired session
 			expect(result.session).toBeNull();
 			expect(result.user).toBeNull();
-			
+
 			// Session should be deleted from database by the function
-			const dbSessions = client
-				.select()
-				.from(session)
-				.where(eq(session.id, sessionId))
-				.all();
+			const dbSessions = client.select().from(session).where(eq(session.id, sessionId)).all();
 			expect(dbSessions).toHaveLength(0);
 		});
 
 		it('should renew session when within 15 days of expiration', async () => {
 			const token = 'renewal-token';
 			const sessionId = sha256HashString(token);
-			
+
 			// Insert user first due to foreign key constraint
 			client
 				.insert(user)
@@ -263,32 +280,30 @@ describe('auth', () => {
 				.run();
 
 			const result = await auth.validateSessionToken(token);
-			
+
 			// Should return valid session and user
 			expect(result.session).not.toBeNull();
 			expect(result.user).not.toBeNull();
 			expect(result.session!.discordUserId).toBe('renewal-user');
 			expect(result.user!.uid).toBe('renewal-user');
-			
+
 			// Session expiration should be updated to 30 days from now by the function
-			const dbSessions = client
-				.select()
-				.from(session)
-				.where(eq(session.id, sessionId))
-				.all();
+			const dbSessions = client.select().from(session).where(eq(session.id, sessionId)).all();
 			expect(dbSessions).toHaveLength(1);
-			
+
 			// Check that the expiration date was renewed (should be ~30 days from now)
 			const renewedSession = dbSessions[0];
 			const expectedRenewalDate = addDays(Date.now(), 30);
-			const timeDiff = Math.abs(renewedSession.expiresAt.getTime() - expectedRenewalDate.getTime());
+			const timeDiff = Math.abs(
+				renewedSession.expiresAt.getTime() - expectedRenewalDate.getTime()
+			);
 			expect(timeDiff).toBeLessThan(2000); // Within 2 seconds tolerance
 		});
 
 		it('should not renew session when there is more than 15 days until expiration', async () => {
 			const token = 'no-renewal-token';
 			const sessionId = sha256HashString(token);
-			
+
 			// Insert user first due to foreign key constraint
 			client
 				.insert(user)
@@ -314,31 +329,29 @@ describe('auth', () => {
 
 			// Test the actual validateSessionToken function
 			const result = await auth.validateSessionToken(token);
-			
+
 			// Should return valid session and user
 			expect(result.session).not.toBeNull();
 			expect(result.user).not.toBeNull();
 			expect(result.session!.discordUserId).toBe('no-renewal-user');
 			expect(result.user!.uid).toBe('no-renewal-user');
-			
+
 			// Session expiration should remain unchanged
-			const dbSessions = client
-				.select()
-				.from(session)
-				.where(eq(session.id, sessionId))
-				.all();
+			const dbSessions = client.select().from(session).where(eq(session.id, sessionId)).all();
 			expect(dbSessions).toHaveLength(1);
-			
+
 			// Check that the expiration date was NOT changed
 			const unchangedSession = dbSessions[0];
-			const timeDiff = Math.abs(unchangedSession.expiresAt.getTime() - futureExpiryDate.getTime());
+			const timeDiff = Math.abs(
+				unchangedSession.expiresAt.getTime() - futureExpiryDate.getTime()
+			);
 			expect(timeDiff).toBeLessThan(1000); // Should be the same within 1 second tolerance
 		});
 
 		it('should validate session at the exact 15-day renewal boundary', async () => {
 			const token = 'boundary-token';
 			const sessionId = sha256HashString(token);
-			
+
 			// Insert user first due to foreign key constraint
 			client
 				.insert(user)
@@ -364,19 +377,15 @@ describe('auth', () => {
 
 			// Test the actual validateSessionToken function
 			const result = await auth.validateSessionToken(token);
-			
+
 			// Should return valid session and user
 			expect(result.session).not.toBeNull();
 			expect(result.user).not.toBeNull();
 			expect(result.session!.discordUserId).toBe('boundary-user');
 			expect(result.user!.uid).toBe('boundary-user');
-			
+
 			// Check that session exists regardless of renewal decision
-			const dbSessions = client
-				.select()
-				.from(session)
-				.where(eq(session.id, sessionId))
-				.all();
+			const dbSessions = client.select().from(session).where(eq(session.id, sessionId)).all();
 			expect(dbSessions).toHaveLength(1);
 		});
 	});
@@ -570,6 +579,13 @@ describe('auth', () => {
 				.where(eq(session.discordUserId, 'u4'))
 				.all();
 			expect(dbSessions.length).toBe(0);
+		});
+
+		it('should not revoke a token or fail when invalidating sessions for an unknown user', async () => {
+			const revokeToken = vi.spyOn(auth.discord, 'revokeToken');
+
+			await expect(auth.invalidateAllSessions('missing-user')).resolves.toBeUndefined();
+			expect(revokeToken).not.toHaveBeenCalled();
 		});
 	});
 });

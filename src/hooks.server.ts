@@ -15,7 +15,8 @@ import { building, dev, version } from '$app/environment';
 import { OAuth2RequestError } from 'arctic';
 
 export const init: ServerInit = async () => {
-	console.log('init');
+	// console.log('init');
+	logger.info({ version }, 'Server initializing');
 	if (!building) {
 		const closeProvider = () => tenantProvider.close().catch((err) => logger.error({ err }, 'Failed to close tenant provider'));
 		process.once('SIGTERM', closeProvider);
