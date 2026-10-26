@@ -35,3 +35,5 @@ tenants.json
 .idea/
 
 *.pem
+
+.pnpm-store
