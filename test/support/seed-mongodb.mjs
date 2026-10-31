@@ -1,6 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { BSON } from 'mongodb';
 
+/** @typedef {import('mongodb').Db} Db */
+
+/**
+ * @param {Db} database
+ * @param {{ configPath: string, logsPath: string }} options
+ */
 export async function seedMongoDatabase(database, { configPath, logsPath }) {
 	const config = BSON.EJSON.parse(await readFile(configPath, 'utf8'));
 	if (!config || typeof config !== 'object' || Array.isArray(config)) {

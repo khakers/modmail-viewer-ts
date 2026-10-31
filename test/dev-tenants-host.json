@@ -5,7 +5,7 @@
 		"name": "Development Modmail",
 		"title": "Development",
 		"description": "Local development tenant seeded from test fixtures.",
-		"connection_uri": "mongodb://mongo:27017/modmail_bot",
+		"connection_uri": "mongodb://host.docker.internal:27017/modmail_bot",
 		"guild_id": "947288679527886918",
 		"bot_id": "503283937976778762",
 		"database_name": "modmail_bot",

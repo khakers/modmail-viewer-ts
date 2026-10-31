@@ -38,8 +38,7 @@ Support for Multi-Tenancy means you can have log viewing for as many modmail bot
 Authentication is shared by all users of the app, but a user can only view a modmail instance they have the correct permissions for.
 Tenants are determined by the tenant slug right before the '/log' portion of the url, and configured in the tenant JSON file.
 
-If you don't specify a tenant in the URL, the server will attempt to guess which tenant the user might be looking for on a best effort basis. IT does this by looking at the discord servers the user is in and returning the first tenant found that the user is in. Permissions are not checked at this step so its possible for the user to get an unauthorized error from this.
-The server checks tenant permissions while selecting the default, so it only chooses a tenant the user can access.
+If you don't specify a tenant in the URL, the server looks at the Discord servers the user is in and selects the first configured tenant the user can access.
 
 ## Environment variables
 
@@ -73,13 +72,25 @@ pnpm run dev
 pnpm run dev -- --open
 ```
 
-For local MongoDB-backed development, keep MongoDB persistent and seed it explicitly:
+For active development with an ephemeral Testcontainers MongoDB and Vite hot reloading:
 
 ```bash
+cp .env.development.example .env.development
+pnpm dev:testcontainers -- --host 0.0.0.0
+```
+
+The command starts MongoDB, seeds the checked-in fixtures, generates a temporary tenant file with the mapped container port, and runs the normal host Vite process. Stopping Vite removes the temporary container and database.
+
+For persistent local MongoDB-backed development, keep MongoDB in Compose and seed it explicitly:
+
+```bash
+cp .env.development.example .env.development
 docker compose -f dev.docker-compose.yml up -d mongo
 docker compose -f dev.docker-compose.yml run --rm mongo-seed
 pnpm dev -- --host 0.0.0.0
 ```
+
+The Compose host development fixture uses `host.docker.internal`, which reaches the Docker runtime from this devcontainer. The Compose seed uses the service-only hostname `mongo`.
 
 To intentionally reset only the development MongoDB database and reseed the checked-in fixtures:
 
@@ -88,6 +99,24 @@ docker compose -f dev.docker-compose.yml --profile reset run --rm mongo-reset
 ```
 
 The normal development command does not remove the MongoDB volume or run a reset.
+
+### Multi-tenant fixture databases
+
+The checked-in multi-tenant fixtures live under [`test/fixtures/multi-tenant`](test/fixtures/multi-tenant). They include five independent MongoDB database definitions with different sizes and tenant metadata.
+
+To regenerate the deterministic dumps after changing the generator:
+
+```bash
+pnpm fixtures:generate
+```
+
+To import every fixture database into one MongoDB server:
+
+```bash
+MONGO_URI=mongodb://localhost:27017 pnpm fixtures:seed
+```
+
+The importer drops and recreates only the databases listed in `manifest.json`; it does not start another MongoDB server. Use `test/fixtures/multi-tenant/tenant-catalog.json` as the corresponding tenant catalog for local testing.
 
 ### HTTP/2 & TLS
 
@@ -98,8 +127,6 @@ Use mkcert or a tool of your choice to generate these certificates.
 ./dev/certificates/localhost-key.pem
 ./dev/certificates/localhost.pem
 ```
-
-
 ### Logging
 
 Documentation of Pino footguns

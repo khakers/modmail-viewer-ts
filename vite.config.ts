@@ -23,7 +23,9 @@ export default defineConfig({
 				'*.db',
 				'**/bruno/**',
 				'*.md',
-				'**/*.md'
+				'**/*.md',
+				'**/.pnpm-sotre/**',
+				'**/node_modules/**',
 			]
 		},
 		https: (() => {

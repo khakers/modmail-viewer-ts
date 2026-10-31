@@ -8,6 +8,16 @@ import { JsonTenantCatalog } from '$lib/server/tenancy/sources/jsonTenantCatalog
 import type { TenantDefinition } from '$lib/server/tenancy/types';
 import { MongoThreadRepository } from '$lib/server/repositories/mongoThreadRepository';
 
+type IntegrationThread = Record<string, unknown> & {
+	_id: string;
+	created_at: string;
+	open: boolean;
+	recipient: { id: string };
+	creator: { id: string };
+	title: string;
+	messages: never[];
+};
+
 describe('tenant runtime against MongoDB', () => {
 	let tenantA: TenantDefinition;
 	let tenantB: TenantDefinition;
@@ -70,18 +80,50 @@ describe('tenant runtime against MongoDB', () => {
 		await provider
 			.getDatabase(tenantA)
 			.then((database) =>
-				database.collection(tenantA.threadCollectionName).insertMany([
-					thread('a-1', '2026-01-03T00:00:00.000Z', true, 'target', 'other-1', 'A one'),
-					thread('a-2', '2026-01-02T00:00:00.000Z', false, 'target', 'other-2', 'A two'),
-					thread('a-3', '2026-01-01T00:00:00.000Z', true, 'other-1', 'target', 'A three')
-				])
+				database
+					.collection<IntegrationThread>(tenantA.threadCollectionName)
+					.insertMany([
+						thread(
+							'a-1',
+							'2026-01-03T00:00:00.000Z',
+							true,
+							'target',
+							'other-1',
+							'A one'
+						),
+						thread(
+							'a-2',
+							'2026-01-02T00:00:00.000Z',
+							false,
+							'target',
+							'other-2',
+							'A two'
+						),
+						thread(
+							'a-3',
+							'2026-01-01T00:00:00.000Z',
+							true,
+							'other-1',
+							'target',
+							'A three'
+						)
+					])
 			);
 		await provider
 			.getDatabase(tenantB)
 			.then((database) =>
-				database.collection(tenantB.threadCollectionName).insertOne(
-					thread('a-1', '2026-01-04T00:00:00.000Z', true, 'tenant-b-user', 'other-b', 'B one')
-				)
+				database
+					.collection<IntegrationThread>(tenantB.threadCollectionName)
+					.insertOne(
+						thread(
+							'a-1',
+							'2026-01-04T00:00:00.000Z',
+							true,
+							'tenant-b-user',
+							'other-b',
+							'B one'
+						)
+					)
 			);
 	});
 
@@ -101,13 +143,21 @@ describe('tenant runtime against MongoDB', () => {
 		expect(await authorization.authorize(tenantB, 'supporter-user', ['supporter-role'])).toBe(
 			'SUPPORTER'
 		);
-		expect(await authorization.authorize(tenantB, 'admin-user', ['admin-role'])).toBeUndefined();
+		expect(
+			await authorization.authorize(tenantB, 'admin-user', ['admin-role'])
+		).toBeUndefined();
 	});
 
 	it('denies regular, anyone, unknown, and owner-role-only access', async () => {
-		expect(await authorization.authorize(tenantA, 'regular-user', ['regular-role'])).toBeUndefined();
-		expect(await authorization.authorize(tenantA, 'anyone-user', ['anyone-role'])).toBeUndefined();
-		expect(await authorization.authorize(tenantA, 'unknown-user', ['unknown-role'])).toBeUndefined();
+		expect(
+			await authorization.authorize(tenantA, 'regular-user', ['regular-role'])
+		).toBeUndefined();
+		expect(
+			await authorization.authorize(tenantA, 'anyone-user', ['anyone-role'])
+		).toBeUndefined();
+		expect(
+			await authorization.authorize(tenantA, 'unknown-user', ['unknown-role'])
+		).toBeUndefined();
 		expect(await authorization.authorize(tenantA, 'not-owner', ['owner-user'])).toBeUndefined();
 	});
 
@@ -163,7 +213,7 @@ function thread(
 	recipientId: string,
 	creatorId: string,
 	title: string
-) {
+): IntegrationThread {
 	return {
 		_id: id,
 		created_at: createdAt,
