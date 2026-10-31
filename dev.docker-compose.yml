@@ -1,0 +1,74 @@
+services:
+    mongo:
+        image: mongo:8
+        ports:
+            - '27017:27017'
+        healthcheck:
+            test: ['CMD-SHELL', "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok' | grep 1"]
+            interval: 5s
+            timeout: 5s
+            retries: 20
+        volumes:
+            - dev-mongodb:/data/db
+
+    mongo-seed:
+        build:
+            context: .
+            target: build
+        environment:
+            MONGO_URI: mongodb://mongo:27017
+            MONGO_DATABASE: modmail_bot
+            CONFIG_PATH: /seed/example-config.json
+            LOGS_PATH: /seed/mv-export-logs.json
+        depends_on:
+            mongo:
+                condition: service_healthy
+        volumes:
+            - ./test:/seed:ro
+        command: ['node', '/app/test/seed-mongodb.mjs']
+        restart: 'no'
+
+    mongo-reset:
+        profiles: ['reset']
+        build:
+            context: .
+            target: build
+        environment:
+            MONGO_URI: mongodb://mongo:27017
+            MONGO_DATABASE: modmail_bot
+            CONFIG_PATH: /seed/example-config.json
+            LOGS_PATH: /seed/mv-export-logs.json
+        depends_on:
+            mongo:
+                condition: service_healthy
+        volumes:
+            - ./test:/seed:ro
+        command: ['node', '/app/test/reset-mongodb.mjs']
+        restart: 'no'
+
+    # app:
+    #     build:
+    #         context: .
+    #         target: build
+    #     depends_on:
+    #         mongo-seed:
+    #             condition: service_completed_successfully
+    #     environment:
+    #         NODE_ENV: development
+    #         HOST: 0.0.0.0
+    #         PORT: 3000
+    #         TENANT_JSON: /app/test/dev-tenants.json
+    #         DATABASE_URL: /var/data/local.db
+    #         ENCRYPTION_SECRET_KEY: 0000000000000000000000000000000000000000000000000000000000000000
+    #         DISCORD_CLIENT_ID: development-client
+    #         DISCORD_CLIENT_SECRET: development-secret
+    #         OAUTH_REDIRECT_URI: http://localhost:3000/auth/login/discord/callback
+    #     ports:
+    #         - '3000:3000'
+    #     volumes:
+    #         - dev-data:/var/data
+    #     command: ['pnpm', 'dev', '--host', '0.0.0.0']
+
+volumes:
+    dev-mongodb:
+    dev-data:

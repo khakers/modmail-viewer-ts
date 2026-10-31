@@ -39,7 +39,7 @@ Authentication is shared by all users of the app, but a user can only view a mod
 Tenants are determined by the tenant slug right before the '/log' portion of the url, and configured in the tenant JSON file.
 
 If you don't specify a tenant in the URL, the server will attempt to guess which tenant the user might be looking for on a best effort basis. IT does this by looking at the discord servers the user is in and returning the first tenant found that the user is in. Permissions are not checked at this step so its possible for the user to get an unauthorized error from this.
-This feature is intended only for users in a single tenant.
+The server checks tenant permissions while selecting the default, so it only chooses a tenant the user can access.
 
 ## Environment variables
 
@@ -72,6 +72,22 @@ pnpm run dev
 # or start the server and open the app in a new browser tab
 pnpm run dev -- --open
 ```
+
+For local MongoDB-backed development, keep MongoDB persistent and seed it explicitly:
+
+```bash
+docker compose -f dev.docker-compose.yml up -d mongo
+docker compose -f dev.docker-compose.yml run --rm mongo-seed
+pnpm dev -- --host 0.0.0.0
+```
+
+To intentionally reset only the development MongoDB database and reseed the checked-in fixtures:
+
+```bash
+docker compose -f dev.docker-compose.yml --profile reset run --rm mongo-reset
+```
+
+The normal development command does not remove the MongoDB volume or run a reset.
 
 ### HTTP/2 & TLS
 

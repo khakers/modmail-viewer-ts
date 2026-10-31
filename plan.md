@@ -1034,3 +1034,148 @@ These decisions affect the runtime contract and should be confirmed before imple
 2. **Catalog credential storage:** Catalog rows may contain raw tenant `connectionUri` values. Keep them server-only and exclude them from public tenant conversion and serialized route data.
 
 The current implementation covers JSON and single-tenant catalogs. Database-backed catalogs remain future adapters behind the same `TenantCatalog` interface. The empty `sqliteSource.ts` is scaffolding only; it is not an existing tenant catalog implementation.
+
+## Integration testing and live development with Testcontainers
+
+### Goals
+
+- Exercise the real MongoDB driver, catalog/provider, authorization service, and repositories against MongoDB rather than replacing database behavior with mocks.
+- Keep integration tests isolated, repeatable, and safe to run in parallel.
+- Reuse the checked-in fixtures without loading `test/mv-export-logs.json` into memory.
+- Make local development start from a known MongoDB state while keeping the SvelteKit process hot-reloadable outside the container.
+
+### Phase 1: Add the testcontainers foundation
+
+Add the project dependencies through Mise-managed pnpm:
+
+```text
+testcontainers
+@testcontainers/mongodb
+```
+
+Create a server-test helper under `src/lib/server/testing/` or `test/support/` that:
+
+1. Starts one MongoDB container for the integration test project.
+2. Uses the dynamically mapped host and port from the container, never `localhost:27017` or the Compose service name.
+3. Creates a unique database name for each test file or test worker.
+4. Exposes a typed connection URI, database name, and cleanup method.
+5. Stops the container in Vitest global teardown even when setup or a test fails.
+
+Prefer one container per Vitest worker and isolated databases per suite. If the testcontainers Vitest lifecycle cannot safely share a container between workers, disable parallelism for the integration project rather than sharing mutable databases.
+
+### Phase 2: Make fixture seeding reusable
+
+Extract the parsing and batching logic currently in `test/seed-mongodb.mjs` into a reusable test-support module. Keep the executable seed script as a thin command-line wrapper around it.
+
+The reusable seeder should:
+
+- stream balanced JSON objects from `mv-export-logs.json`;
+- insert logs in bounded batches;
+- insert `example-config.json` into the `config` collection;
+- accept a target `Db` or connection details instead of hard-coding Compose hostnames;
+- return inserted document counts for assertions;
+- fail on malformed or incomplete documents;
+- clear only the test database it owns.
+
+Add fixture validation tests for document count, config insertion, log insertion, and rerunning the seed operation. Do not assert on the entire large export or print its contents in test output.
+
+### Phase 3: Add a Vitest integration project
+
+Extend `vite.config.ts` with a separate `integration` project or a dedicated config that:
+
+- uses the Node environment;
+- includes `src/**/*.integration.test.ts` or `test/integration/**/*.test.ts`;
+- runs setup and teardown through the Testcontainers helper;
+- does not run as part of the fast unit suite by default unless explicitly selected;
+- supports a serial mode for local debugging and a worker-isolated mode in CI.
+
+Recommended commands:
+
+```text
+pnpm test                 # unit and existing server tests
+pnpm test:integration     # Testcontainers-backed integration tests
+pnpm test:all             # unit plus integration tests
+```
+
+Use Vitest 5 APIs (`describe`, `it`, `beforeAll`, `afterAll`, `beforeEach`, `afterEach`, and `expect`). Avoid `vi.mock()` for MongoDB, repositories, catalogs, or authorization behavior in integration tests. Use fakes only for unrelated external systems such as Discord OAuth or S3 when the test does not target those systems.
+
+### Phase 4: Test the tenant and repository runtime path
+
+Build a real provider with:
+
+- `JsonTenantCatalog` or an explicit in-memory catalog containing the test tenant;
+- `MongoTenantConnectionManager` pointed at the Testcontainers URI;
+- `DefaultTenantProvider`;
+- `DefaultTenantAuthorizationService`;
+- `MongoThreadRepository`.
+
+Cover these integration scenarios:
+
+- seeded config permissions produce OWNER, ADMIN, MODERATOR, and SUPPORTER access;
+- REGULAR, ANYONE, empty roles, unknown roles, and owner IDs supplied only as roles do not grant tenant access;
+- permission lookup uses the correct tenant database and bot ID;
+- tenant A cannot read tenant B data;
+- custom database and collection names are honored;
+- thread list filters, counts, sorting, pagination, missing IDs, user lookups, and related-user deduplication work against real MongoDB;
+- missing connection URIs and unavailable databases fail with explicit errors;
+- concurrent permission and connection requests do not create duplicate clients or inconsistent results.
+
+### Phase 5: Test request and shared-thread integration
+
+Add request-level integration coverage around the hooks and route-facing contracts. Prefer calling the real resolver, authorization service, and repository with constructed request locals over mocking those modules.
+
+Cover:
+
+- valid tenant slug plus guild membership creates an authorized `TenantContext`;
+- unknown slug returns `404`;
+- known tenant without guild membership returns `403`;
+- insufficient permission returns `403`;
+- an omitted slug selects only an authorized tenant, not merely the first guild match;
+- public tenant data excludes `botId`, `connectionUri`, and other private fields;
+- shared-thread access resolves the persisted tenant ID and cannot fall back to another tenant;
+- missing, disabled, expired, and unauthenticated-required shares return the intended errors;
+- message redaction rules are applied after the repository returns the thread.
+
+Discord API calls may use a small deterministic test adapter because they require an external service. The MongoDB path, tenant resolution, permission calculation, and repository calls should remain real.
+
+### Phase 6: Separate live development from integration infrastructure
+
+Refactor `dev.docker-compose.yml` into an infrastructure workflow:
+
+- keep `mongo` persistent with a healthcheck;
+- keep `mongo-seed` as an explicit repeatable reset command, not an always-required app dependency during every hot reload;
+- mount `test/` read-only for fixture access;
+- use `mongodb://mongo:27017/modmail_bot` only inside Compose;
+- run SvelteKit through the host Mise toolchain with `pnpm dev`, or use a dedicated Node 26 dev container with the source tree and pnpm store mounted;
+- preserve the app’s `TENANT_JSON`, SQLite, and OAuth development environment values in a documented `.env.development` file rather than embedding secrets in the Compose file.
+
+Recommended local workflow:
+
+```text
+docker compose -f dev.docker-compose.yml up -d mongo
+docker compose -f dev.docker-compose.yml run --rm mongo-seed
+mise exec -- pnpm dev -- --host 0.0.0.0
+```
+
+Add a separate `mongo-reset` command or Compose profile that removes and reseeds only the development database. The normal live-development command must not destroy the persistent volume unexpectedly.
+
+Investigate the current `docker compose -f dev.docker-compose.yml up` exit before changing application behavior. Capture the failing service logs, then validate in order: Compose config parsing, Mongo healthcheck, seed script connection/import, seed exit status, and app startup. A failed one-shot seed must prevent the app from starting with a misleading empty database.
+
+### Phase 7: CI and validation checkpoints
+
+Add CI jobs or scripts in this order:
+
+1. `pnpm check` and focused unit tests.
+2. Testcontainers integration tests with Docker available.
+3. `pnpm lint` and `pnpm test:all`.
+
+Use deterministic cleanup and collect container logs on failure. Do not depend on a developer’s local MongoDB, Compose volume, host port, or environment file in CI.
+
+The implementation is complete when:
+
+- the integration suite passes with no MongoDB service running before the test command;
+- the same suite can run repeatedly without data leaking between tests;
+- the large fixture is streamed rather than fully loaded;
+- live development supports hot reload without rebuilding the production image;
+- the Compose seed flow is explicit, observable, and repeatable;
+- tenant isolation and authorization bypass tests pass against real MongoDB.

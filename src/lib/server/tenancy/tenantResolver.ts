@@ -6,13 +6,20 @@ export class TenantResolver {
 
 	async resolve(
 		slug: string | undefined,
-		userGuildIds: readonly string[]
+		userGuildIds: readonly string[],
+		canAuthorize?: (tenant: TenantDefinition) => Promise<boolean>
 	): Promise<TenantDefinition | undefined> {
 		if (slug) {
 			return this.provider.getBySlug(slug);
 		}
 
 		const tenants = await this.provider.listByGuildIds(userGuildIds);
-		return tenants[0];
+		if (!canAuthorize) return tenants[0];
+
+		for (const tenant of tenants) {
+			if (await canAuthorize(tenant)) return tenant;
+		}
+
+		return undefined;
 	}
 }

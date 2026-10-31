@@ -202,9 +202,26 @@ const handleInjectTenant: Handle = async ({ event, resolve }) => {
 				{ routeId: event.route.id, tenant: event.params.tenant },
 				'Injecting Tenant information'
 			);
-			const tenant = await new TenantResolver(tenantProvider).resolve(
+			const resolver = new TenantResolver(tenantProvider);
+			const tenant = await resolver.resolve(
 				event.params.tenant,
-				event.locals.user.guilds.map((guild) => guild.id)
+				event.locals.user.guilds.map((guild) => guild.id),
+				event.params.tenant
+					? undefined
+					: async (candidate) => {
+						if (!event.locals.discordAccessTokens || !event.locals.session) return false;
+
+						const discordApi = CacheableDiscordApi.fromSession(
+							event.locals.discordAccessTokens
+						);
+						const guildUserInfo = await discordApi.getGuildUserInfo(candidate.guildId);
+						if (!guildUserInfo) return false;
+
+						const permissionLevel = await new DefaultTenantAuthorizationService(
+							tenantProvider
+						).authorize(candidate, event.locals.session.discordUserId, guildUserInfo.roles);
+						return permissionLevel !== undefined;
+					}
 			);
 			if (!tenant) {
 				logger.debug('The user does not have access to a configured tenant');

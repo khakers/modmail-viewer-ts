@@ -1,0 +1,32 @@
+import { readFile } from 'node:fs/promises';
+import { BSON } from 'mongodb';
+
+export async function seedMongoDatabase(database, { configPath, logsPath }) {
+	const config = BSON.EJSON.parse(await readFile(configPath, 'utf8'));
+	if (!config || typeof config !== 'object' || Array.isArray(config)) {
+		throw new Error(`Expected a JSON object in ${configPath}`);
+	}
+
+	const logs = (await readFile(logsPath, 'utf8'))
+		.split(/\r?\n/)
+		.map((line, index) => ({ line: line.trim(), number: index + 1 }))
+		.filter(({ line }) => line.length > 0)
+		.map(({ line, number }) => {
+			try {
+				const document = BSON.EJSON.parse(line);
+				if (!document || typeof document !== 'object' || Array.isArray(document)) {
+					throw new Error('expected a JSON object');
+				}
+				return document;
+			} catch (error) {
+				throw new Error(`Invalid JSON object in ${logsPath}:${number}`, { cause: error });
+			}
+		});
+
+	await database.collection('config').deleteMany({});
+	await database.collection('logs').deleteMany({});
+	await database.collection('config').insertOne(config);
+	if (logs.length > 0) await database.collection('logs').insertMany(logs);
+
+	return { configCount: 1, logCount: logs.length };
+}
