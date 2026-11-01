@@ -24,7 +24,7 @@ export default defineConfig({
 				'**/bruno/**',
 				'*.md',
 				'**/*.md',
-				'**/.pnpm-sotre/**',
+				'**/.pnpm-store/**',
 				'**/node_modules/**',
 			]
 		},

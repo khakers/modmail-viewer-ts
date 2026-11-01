@@ -17,15 +17,12 @@ services:
             target: build
         environment:
             MONGO_URI: mongodb://mongo:27017
-            MONGO_DATABASE: modmail_bot
-            CONFIG_PATH: /seed/example-config.json
-            LOGS_PATH: /seed/mv-export-logs.json
         depends_on:
             mongo:
                 condition: service_healthy
         volumes:
             - ./test:/seed:ro
-        command: ['node', '/app/test/seed-mongodb.mjs']
+        command: ['node', '/app/test/seed-multi-tenant.mjs']
         restart: 'no'
 
     mongo-reset:
@@ -35,15 +32,12 @@ services:
             target: build
         environment:
             MONGO_URI: mongodb://mongo:27017
-            MONGO_DATABASE: modmail_bot
-            CONFIG_PATH: /seed/example-config.json
-            LOGS_PATH: /seed/mv-export-logs.json
         depends_on:
             mongo:
                 condition: service_healthy
         volumes:
             - ./test:/seed:ro
-        command: ['node', '/app/test/reset-mongodb.mjs']
+        command: ['node', '/app/test/seed-multi-tenant.mjs']
         restart: 'no'
 
 volumes:

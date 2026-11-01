@@ -177,6 +177,20 @@ for (const [tenantIndex, spec] of tenantSpecs.entries()) {
 
 await writeFile(join(root, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
 await writeFile(join(root, 'tenant-catalog.json'), `${JSON.stringify(tenants, null, 2)}\n`);
+await writeFile(
+	join(root, 'tenant-catalog-host.json'),
+	`${JSON.stringify(
+		tenants.map((tenant) => ({
+			...tenant,
+			connection_uri: tenant.connection_uri.replace(
+				'mongodb://localhost',
+				'mongodb://host.docker.internal'
+			)
+		})),
+		null,
+		2
+	)}\n`
+);
 
 function createThread(spec, tenantIndex, threadIndex, staff, users) {
 	const userAccount = users[(threadIndex + tenantIndex) % users.length];

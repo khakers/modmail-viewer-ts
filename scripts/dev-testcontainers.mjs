@@ -1,65 +1,56 @@
-import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { MongoDBContainer } from '@testcontainers/mongodb';
-import { MongoClient } from 'mongodb';
 import dotenv from 'dotenv';
-import { seedMongoDatabase } from '../test/support/seed-mongodb.mjs';
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const environmentFile = resolve(repositoryRoot, process.env.DEV_ENV_FILE ?? '.env.development');
 
 if (existsSync(environmentFile)) dotenv.config({ path: environmentFile });
 
+if (process.env.DATABASE_URL) {
+	const databasePath = process.env.DATABASE_URL.replace(/^file:/, '');
+	await mkdir(dirname(resolve(repositoryRoot, databasePath)), { recursive: true });
+}
+
 const containerImage = process.env.DEV_MONGO_IMAGE ?? 'mongo:8';
-const databaseName = `modmail_dev_${process.pid}_${randomUUID().replaceAll('-', '')}`;
 const fixtureDirectory = await mkdtemp(join(tmpdir(), 'modmail-viewer-dev-'));
-const tenantFile = join(fixtureDirectory, 'tenants.json');
+const tenantFile = join(fixtureDirectory, 'tenant-catalog.json');
 let container;
-let client;
 
 try {
 	container = await new MongoDBContainer(containerImage).start();
 	const host = resolveContainerHost(container.getHost());
 	const mongoAddress = `mongodb://${host}:${container.getMappedPort(27017)}`;
 	const adminConnectionString = `${mongoAddress}/?directConnection=true`;
-	client = await MongoClient.connect(adminConnectionString);
-
-	const database = client.db(databaseName);
-	const seedResult = await seedMongoDatabase(database, {
-		configPath: join(repositoryRoot, 'test/example-config.json'),
-		logsPath: join(repositoryRoot, 'test/mv-export-logs.json')
-	});
-
-	await writeFile(
-		tenantFile,
-		JSON.stringify(
-			[
-				{
-					id: 'dev',
-					slug: 'dev',
-					name: 'Development Modmail',
-					title: 'Development',
-					description: 'Ephemeral Testcontainers development tenant.',
-					connection_uri: `${mongoAddress}/${databaseName}?directConnection=true`,
-					guild_id: '947288679527886918',
-					bot_id: '503283937976778762',
-					database_name: databaseName,
-					thread_collection_name: 'logs'
-				}
-			],
-			null,
-			2
+	const catalog = JSON.parse(
+		await readFile(
+			join(repositoryRoot, 'test/fixtures/multi-tenant/tenant-catalog.json'),
+			'utf8'
 		)
 	);
+	const runtimeCatalog = catalog.map((tenant) => ({
+		...tenant,
+		connection_uri: `${mongoAddress}/${tenant.database_name}?directConnection=true`
+	}));
 
-	console.log(
-		`Started ${containerImage} for development (${seedResult.configCount} config, ${seedResult.logCount} logs).`
-	);
+	await writeFile(tenantFile, `${JSON.stringify(runtimeCatalog, null, 2)}\n`);
+
+	const seedProcess = spawn(process.execPath, ['test/seed-multi-tenant.mjs'], {
+		cwd: repositoryRoot,
+		env: { ...process.env, MONGO_URI: adminConnectionString },
+		stdio: 'inherit'
+	});
+	const seedExitCode = await waitForChild(seedProcess);
+	if (seedExitCode !== 0) {
+		throw new Error(`Multi-tenant fixture seeding failed with exit code ${seedExitCode}`);
+	}
+
+	console.log(`Started ${containerImage} for development with ${runtimeCatalog.length} tenants.`);
 	console.log('Starting Vite. Stop it with Ctrl-C to remove the temporary MongoDB container.');
 
 	const viteArguments = process.argv.slice(2);
@@ -78,7 +69,6 @@ try {
 	const exitCode = await waitForChild(child);
 	process.exitCode = exitCode;
 } finally {
-	await client?.close();
 	await container?.stop();
 	await rm(fixtureDirectory, { recursive: true, force: true });
 }

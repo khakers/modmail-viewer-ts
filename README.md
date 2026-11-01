@@ -79,7 +79,7 @@ cp .env.development.example .env.development
 pnpm dev:testcontainers -- --host 0.0.0.0
 ```
 
-The command starts MongoDB, seeds the checked-in fixtures, generates a temporary tenant file with the mapped container port, and runs the normal host Vite process. Stopping Vite removes the temporary container and database.
+The command starts MongoDB, seeds all checked-in tenant databases, generates a temporary tenant catalog with the mapped container port, and runs the normal host Vite process. Stopping Vite removes the temporary container and databases.
 
 For persistent local MongoDB-backed development, keep MongoDB in Compose and seed it explicitly:
 
@@ -90,7 +90,7 @@ docker compose -f dev.docker-compose.yml run --rm mongo-seed
 pnpm dev -- --host 0.0.0.0
 ```
 
-The Compose host development fixture uses `host.docker.internal`, which reaches the Docker runtime from this devcontainer. The Compose seed uses the service-only hostname `mongo`.
+The Compose host development catalog uses `host.docker.internal`, which reaches the Docker runtime from this devcontainer. The Compose seed uses the service-only hostname `mongo` and imports all tenant databases.
 
 To intentionally reset only the development MongoDB database and reseed the checked-in fixtures:
 
@@ -116,7 +116,7 @@ To import every fixture database into one MongoDB server:
 MONGO_URI=mongodb://localhost:27017 pnpm fixtures:seed
 ```
 
-The importer drops and recreates only the databases listed in `manifest.json`; it does not start another MongoDB server. Use `test/fixtures/multi-tenant/tenant-catalog.json` as the corresponding tenant catalog for local testing.
+The importer drops and recreates only the databases listed in `manifest.json`; it does not start another MongoDB server. Use `tenant-catalog.json` for a host MongoDB connection or `tenant-catalog-host.json` when the app runs in this devcontainer and MongoDB runs through Docker.
 
 ### HTTP/2 & TLS
 
