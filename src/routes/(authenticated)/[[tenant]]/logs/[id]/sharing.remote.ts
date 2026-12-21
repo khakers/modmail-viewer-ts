@@ -2,14 +2,14 @@ import { command, form, getRequestEvent, query } from '$app/server';
 import { db } from '$lib/server/db';
 import { z } from 'zod/v4';
 import { sharedThreads } from '$lib/server/db/schema';
-import { eq } from 'drizzle-orm';
+import { eq, and } from 'drizzle-orm';
 import { logger } from '$lib/logger';
 import { invalid } from '@sveltejs/kit';
 import { encodeBase64UUID } from '$lib/uuid-utils';
 import { shareThread as shareThreadFunc } from '$lib/server/thread-sharing';
 import { error } from '$lib/server/skUtils';
 import { isAfter, isBefore } from 'date-fns';
-import type { PermissionLevel } from '$lib/server/modmail/permissions';
+import { getPermisionOrdinal, type PermissionLevel } from '$lib/server/modmail/permissions';
 import { isoDateStringToDate } from '$lib/zod-helpers';
 import { MongoThreadRepository } from '$lib/server/repositories/mongoThreadRepository';
 import { tenantProvider } from '$lib/server/tenancy/createTenantProvider';
@@ -31,18 +31,12 @@ async function permissionGuard(requiredLevel: PermissionLevel): Promise<void> {
 		error(500, 'Internal Server Error', req);
 	}
 
-	const permissionLevel = req.locals.tenantContext.permissionLevel;
-	const permissionRank =
-		permissionLevel === 'OWNER'
-			? 4
-			: permissionLevel === 'ADMIN'
-				? 3
-				: permissionLevel === 'MODERATOR'
-					? 2
-					: permissionLevel === 'SUPPORTER'
-						? 1
-						: 0;
-	const requiredRank = requiredLevel === 'SUPPORTER' ? 1 : 2;
+	const permissionLevel = context.permissionLevel;
+	if (!permissionLevel) {
+		error(403, 'Forbidden');
+	}
+	const permissionRank = getPermisionOrdinal(permissionLevel);
+	const requiredRank = getPermisionOrdinal(requiredLevel ?? 'SUPPORTER');
 	if (permissionRank < requiredRank) {
 		logger.error(
 			{
@@ -57,7 +51,23 @@ async function permissionGuard(requiredLevel: PermissionLevel): Promise<void> {
 }
 
 export const getThreadShares = query(z.string(), async (threadId) => {
-	return await db.select().from(sharedThreads).where(eq(sharedThreads.threadId, threadId));
+	const req = getRequestEvent();
+	const tenantContext = req.locals.tenantContext;
+	if (!tenantContext) {
+		logger.error('Tenant parameter is missing');
+		error(401, 'No tenant found', req);
+	}
+
+	await permissionGuard('SUPPORTER');
+	return await db
+		.select()
+		.from(sharedThreads)
+		.where(
+			and(
+				eq(sharedThreads.threadId, threadId),
+				eq(sharedThreads.tenantId, tenantContext.tenant.id)
+			)
+		);
 });
 
 // Previously zod allowed one to use z.coerce.boolean<boolean>(), but 4.4 changed this behavior so transform is used instead
@@ -94,7 +104,7 @@ export const shareThread = form(
 
 		// TODO Allow per tenant configuration of minimum permission level required to share a thread
 		try {
-			permissionGuard('SUPPORTER');
+			await permissionGuard('SUPPORTER');
 		} catch (err) {
 			logger.error(
 				{ error: err instanceof Error ? err.message : String(err) },
@@ -152,7 +162,6 @@ export const shareThread = form(
 			}
 		);
 		logger.debug({ form: data }, 'share submission');
-		// const id = crypto.randomUUID();
 
 		getThreadShares(data.id).refresh(); // prefetch updated shares
 
@@ -162,19 +171,35 @@ export const shareThread = form(
 
 export const disableThreadShare = command(z.object({ id: z.uuidv4(), enabled: z.boolean() }), async (data) => {
 	logger.trace({ data }, 'disableThreadShare called');
-	const thread = await db.select().from(sharedThreads).where(eq(sharedThreads.id, data.id)).limit(1);
+	const req = getRequestEvent();
+	const tenantContext = req.locals.tenantContext;
+	if (!tenantContext) {
+		logger.error('Tenant parameter is missing');
+		error(401, 'No tenant found', req);
+	}
+
+	const tenantId = tenantContext.tenant.id;
+	const shareFilter = and(
+		eq(sharedThreads.id, data.id),
+		eq(sharedThreads.tenantId, tenantId)
+	);
+	const thread = await db
+		.select()
+		.from(sharedThreads)
+		.where(shareFilter)
+		.limit(1);
 	if (thread.length === 0) {
 		logger.error({ id: data.id }, "disableThreadShare could not find share in database")
 		error(404, 'Share not found');
 	}
 	// The creator of a thread can always disable it, otherwise we do a permission check
-	if (thread[0].creatorDiscordUserId !== getRequestEvent().locals.user.discordUserId) {
+	if (thread[0].creatorDiscordUserId !== req.locals.user.discordUserId) {
 		await permissionGuard('MODERATOR');
 	}
 	const res = await db
 		.update(sharedThreads)
 		.set({ enabled: data.enabled })
-		.where(eq(sharedThreads.id, data.id));
+		.where(shareFilter);
 	if (res.changes === 0) {
 		logger.error({ res, id: data.id }, "disableThreadShare update returned 0 changes")
 		error(404, 'Share not found');
