@@ -11,8 +11,15 @@ import { DefaultTenantAuthorizationService } from '$lib/server/tenancy/tenantAut
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { env } from '$env/dynamic/private';
-import { building, dev, version } from '$app/environment';
+import { building, version } from '$app/environment';
 import { OAuth2RequestError } from 'arctic';
+
+if (import.meta.env.DEV) {
+	const { discordMockReady } = await import('$lib/server/discord-mock/bootstrap');
+	await discordMockReady;
+}
+
+const noMigrate = env.NO_MIGRATE === 'true';
 
 export const init: ServerInit = async () => {
 	// console.log('init');
@@ -23,7 +30,7 @@ export const init: ServerInit = async () => {
 		process.once('SIGINT', closeProvider);
 	}
 
-	if (!dev && !building) {
+	if (!noMigrate && !building) {
 		logger.info('Running migrations');
 		// TODO db is also initialized in src/lib/server/db/index.ts
 		const db = drizzle(env.DATABASE_URL);
@@ -105,6 +112,9 @@ const handleLogging: Handle = async ({ event, resolve }) => {
 const handleAuthentication: Handle = async ({ event, resolve }) => {
 	const logger = event.locals.logger;
 	if (!building) {
+		if (event.url.pathname.startsWith('/_dev/discord')) {
+			return resolve(event);
+		}
 		if (event.url.pathname === '/favicon.ico') {
 			return resolve(event);
 		}

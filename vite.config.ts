@@ -8,6 +8,7 @@ import tailwindcss from '@tailwindcss/vite';
 import devtoolsJson from 'vite-plugin-devtools-json';
 import fs from 'fs';
 import lucidePreprocess from 'vite-plugin-lucide-preprocess';
+import { msw } from 'msw/vite';
 
 export default defineConfig({
 	build: {
@@ -26,6 +27,8 @@ export default defineConfig({
 				'**/*.md',
 				'**/.pnpm-store/**',
 				'**/node_modules/**',
+				'**/.git/**',
+				'**/.dev/**'
 			]
 		},
 		https: (() => {
@@ -37,7 +40,7 @@ export default defineConfig({
 					cert: fs.readFileSync(certPath)
 				};
 			}
-		})(),
+		})()
 	},
 	// I had to do this to get process.env to have variables because I can't import svelte env in schema.ts
 	define: (() => {
@@ -51,6 +54,7 @@ export default defineConfig({
 		tailwindcss(),
 		devtoolsJson(),
 		sveltekit(),
+		msw(),
 		paraglideVitePlugin({
 			project: './project.inlang',
 			outdir: './src/lib/paraglide',
@@ -77,7 +81,8 @@ export default defineConfig({
 					name: 'server',
 					environment: 'node',
 					include: ['src/**/*.{test,spec}.{js,ts}'],
-					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
+					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}'],
+					setupFiles: ['./test/support/discord-mock-server.ts']
 				}
 			}
 		]

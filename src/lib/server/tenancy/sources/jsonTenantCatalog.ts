@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import type { TenantCatalog } from '../tenantCatalog';
 import type { TenantDefinition } from '../types';
+import { logger } from '$lib/logger';
 
 const tenantInputSchema = z.object({
 	id: z.string(),
@@ -83,6 +84,7 @@ export class JsonTenantCatalog implements TenantCatalog {
 	static fromFile(path: string) {
 		const contents = readFileSync(path, 'utf8');
 		const parsed = z.array(tenantInputSchema).parse(JSON.parse(contents));
+		logger.trace({parsed},`Parsed tenant definitions`);
 		return new JsonTenantCatalog(parsed.map(normalizeTenant));
 	}
 

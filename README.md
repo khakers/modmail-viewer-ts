@@ -19,22 +19,22 @@ For example, in `logs.example.com/tenant/logs` the tenant slug is `tenant`.
 
 ```json
 [
-  {
-    "id": "1",
-    "slug": "tenant1",
-    "name": "Test Modmail Server",
-    "title": "Tenant1",
-    "description": "Tenant 1 description",
-    "connection_uri": "mongodb://localhost:27017/modmail_bot",
-    "guild_id": "896746579527886918",
-    "bot_id": "465564886976778762"
-  },
+	{
+		"id": "1",
+		"slug": "tenant1",
+		"name": "Test Modmail Server",
+		"title": "Tenant1",
+		"description": "Tenant 1 description",
+		"connection_uri": "mongodb://localhost:27017/modmail_bot",
+		"guild_id": "896746579527886918",
+		"bot_id": "465564886976778762"
+	}
 ]
 ```
 
 ## Multi-Tenancy
 
-Support for Multi-Tenancy means you can have log viewing for as many modmail bots as you want with only one server.
+Support for Multi-Tenancy means you can have log viewing for as many modmail bots as you want with only one application server.
 Authentication is shared by all users of the app, but a user can only view a modmail instance they have the correct permissions for.
 Tenants are determined by the tenant slug right before the '/log' portion of the url, and configured in the tenant JSON file.
 
@@ -43,22 +43,26 @@ If you don't specify a tenant in the URL, the server looks at the Discord server
 ## Environment variables
 
 `?` indicates that setting this is optional
+
 > [!WARNING]
 > `ENCRYPTION_SECRET_KEY` should be a long securely generated random string.
 > You can generate one with `openssl rand -hex 32`
 
-| Environment Variable  | Default            | Description                                                                                                                                                      |
-|-----------------------|--------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| TENANT_JSON           |                    | File path to JSON file containing valid tenant information                                                                                                       |
-| DATABASE_URL?         | /var/data/local.db | SQLite database URL                                                                                                                                              |
-| DISCORD_CLIENT_ID     |                    | Discord OAuth client ID.                                                                                                                                         |
-| DISCORD_CLIENT_SECRET |                    | Discord OAuth Client secret.                                                                                                                                     |
-| OAUTH_REDIRECT_URI    |                    | You must set this to the intended reachable URL of your application, plus the callback path. For example: `https://logs.example.com/auth/login/discord/callback` |
-| ENCRYPTION_SECRET_KEY |                    | Key used for encryption at rest of discord API tokens                                                                                                            |
-| PUBLIC_S3_URL?        |                    | URL that S3 files can be accessed at.                                                                                                                            |
-| PUBLIC_S3_PRESIGNED?  | `false`            | `true` use pre-signed s3 URLs for serving assets                                                                                                                 |
-| S3_ACCESS_KEY?        |                    | required for generating pre-signed s3 URL                                                                                                                        |
-| S3_SECRET_KEY?        |                    | required for generating pre-signed s3 URL                                                                                                                        |
+| Environment Variable     | Default            | Description                                                                                                                                                      |
+| ------------------------ | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TENANT_JSON              |                    | File path to JSON file containing valid tenant information                                                                                                       |
+| DATABASE_URL?            | /var/data/local.db | SQLite database URL                                                                                                                                              |
+| DISCORD_CLIENT_ID        |                    | Discord OAuth client ID.                                                                                                                                         |
+| DISCORD_CLIENT_SECRET    |                    | Discord OAuth Client secret.                                                                                                                                     |
+| OAUTH_REDIRECT_URI       |                    | You must set this to the intended reachable URL of your application, plus the callback path. For example: `https://logs.example.com/auth/login/discord/callback` |
+| ENCRYPTION_SECRET_KEY    |                    | Key used for encryption at rest of discord API tokens                                                                                                            |
+| DISCORD_MOCK_ENABLED     | `false`            | Development-only MSW Discord API and mock login. Never enable this in production.                                                                                |
+| DISCORD_MOCK_STATE_FILE? |                    | Optional local JSON state file; defaults to in-memory fixture state.                                                                                             |
+| DISCORD_API_CACHE_TTL    | `10m`              | Discord response cache duration. Use `0` with the mock to observe mutations immediately.                                                                         |
+| PUBLIC_S3_URL?           |                    | URL that S3 files can be accessed at.                                                                                                                            |
+| PUBLIC_S3_PRESIGNED?     | `false`            | `true` use pre-signed s3 URLs for serving assets                                                                                                                 |
+| S3_ACCESS_KEY?           |                    | required for generating pre-signed s3 URL                                                                                                                        |
+| S3_SECRET_KEY?           |                    | required for generating pre-signed s3 URL                                                                                                                        |
 
 > [!NOTE]
 > Additional environment variable configuration options can be found in the [SvelteKit adapter-node documentation.](https://svelte.dev/docs/kit/adapter-node#Environment-variables-PORT-HOST-and-SOCKET_PATH)
@@ -81,6 +85,23 @@ pnpm dev:testcontainers -- --host 0.0.0.0
 
 The command starts MongoDB, seeds all checked-in tenant databases, generates a temporary tenant catalog with the mapped container port, and runs the normal host Vite process. Stopping Vite removes the temporary container and databases.
 
+### Discord API mock
+
+Run `pnpm dev:mock` with the normal development database and tenant configuration to use the checked-in Discord fixtures. The MSW v3 network intercepts the app's normal server-side Discord REST requests; no Discord account or separate mock service is required. Open `/_dev/discord` to edit fixture users, memberships, roles, and reset persisted state. The mock login at `/_dev/discord/login` creates a normal application session with a synthetic bearer token.
+
+Mock state is independent of the MongoDB tenant fixtures. Keep `DISCORD_API_CACHE_TTL=0` while changing memberships or roles so changes are visible on the next request.
+
+To use the Compose-managed MongoDB with the mock, Compose only needs to start MongoDB and seed its fixtures; Vite runs on the host:
+
+```bash
+cp .env.development.example .env.development
+docker compose -f dev.docker-compose.yml up -d mongo
+docker compose -f dev.docker-compose.yml run --rm mongo-seed
+pnpm dev:mock -- --host 0.0.0.0
+```
+
+The seed service uses the lightweight `prod-deps` image stage, packages the fixture scripts into the image, and does not build the application.
+
 For persistent local MongoDB-backed development, keep MongoDB in Compose and seed it explicitly:
 
 ```bash
@@ -89,6 +110,9 @@ docker compose -f dev.docker-compose.yml up -d mongo
 docker compose -f dev.docker-compose.yml run --rm mongo-seed
 pnpm dev -- --host 0.0.0.0
 ```
+
+Mongo Express is available at `http://localhost:8081` when started with
+`docker compose -f dev.docker-compose.yml up -d mongo-express`.
 
 The Compose host development catalog uses `host.docker.internal`, which reaches the Docker runtime from this devcontainer. The Compose seed uses the service-only hostname `mongo` and imports all tenant databases.
 
@@ -127,6 +151,7 @@ Use mkcert or a tool of your choice to generate these certificates.
 ./dev/certificates/localhost-key.pem
 ./dev/certificates/localhost.pem
 ```
+
 ### Logging
 
 Documentation of Pino footguns
@@ -134,15 +159,15 @@ Documentation of Pino footguns
 To properly log errors, you must name the error object err. It isn't serialized otherwise
 
 ```ts
-logger.error({err: e}, "Error message");
+logger.error({ err: e }, 'Error message');
 // or
-logger.error({err}, "Error message");
+logger.error({ err }, 'Error message');
 ```
 
 Do not reverse the order of the arguments, as this does an entirely different type of operation and will fail to do what you actually want.
 
 ```ts
-logger.error("Error message", {err: e}); // This will not work as expected or at all
+logger.error('Error message', { err: e }); // This will not work as expected or at all
 ```
 
 ## Building

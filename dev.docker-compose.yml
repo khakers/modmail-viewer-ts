@@ -11,17 +11,26 @@ services:
         volumes:
             - dev-mongodb:/data/db
 
+    mongo-express:
+        image: mongo-express:1.0.2
+        ports:
+            - '8081:8081'
+        environment:
+            ME_CONFIG_MONGODB_URL: mongodb://mongo:27017/
+            ME_CONFIG_BASICAUTH: 'false'
+        depends_on:
+            mongo:
+                condition: service_healthy
+
     mongo-seed:
         build:
             context: .
-            target: build
+            target: prod-deps
         environment:
             MONGO_URI: mongodb://mongo:27017
         depends_on:
             mongo:
                 condition: service_healthy
-        volumes:
-            - ./test:/seed:ro
         command: ['node', '/app/test/seed-multi-tenant.mjs']
         restart: 'no'
 
@@ -29,14 +38,12 @@ services:
         profiles: ['reset']
         build:
             context: .
-            target: build
+            target: prod-deps
         environment:
             MONGO_URI: mongodb://mongo:27017
         depends_on:
             mongo:
                 condition: service_healthy
-        volumes:
-            - ./test:/seed:ro
         command: ['node', '/app/test/seed-multi-tenant.mjs']
         restart: 'no'
 

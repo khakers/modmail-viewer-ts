@@ -5,82 +5,98 @@ import { DefaultTenantAuthorizationService } from '$lib/server/tenancy/tenantAut
 import type { LayoutServerLoad } from './$types';
 
 export const load = (async (event) => {
+	const logger = event.locals.logger;
 
-    const logger = event.locals.logger;
+	const session = event.locals.session;
+	if (!session) {
+		logger.error('Session not found');
+		error(401, 'Unauthorized: Session not found', event);
+	}
 
-    const session = event.locals.session;
-    if (!session) {
-        logger.error('Session not found');
-        error(401, 'Unauthorized: Session not found', event);
-    }
+	const discordTokens = event.locals.discordAccessTokens;
+	if (!discordTokens) {
+		logger.error('Discord access tokens not found');
+		error(401, 'Unauthorized: Discord access tokens not found', event);
+	}
 
-    const loadStart = performance.now();
+	const loadStart = performance.now();
 
-    const discordApi = CacheableDiscordApi.fromSession(event.locals.discordAccessTokens);
+	const discordApi = CacheableDiscordApi.fromSession(discordTokens);
 
-    const guilds = await discordApi.getUserGuilds();
+	const guilds = await discordApi.getUserGuilds();
 
-    const guildIds = guilds.map(guild => guild.id);
+	const guildIds = guilds.map((guild) => guild.id);
 
-    logger.debug({ loadStart }, `Guilds loaded in ${performance.now() - loadStart} ms`);
+	logger.debug({ loadStart }, `Guilds loaded in ${performance.now() - loadStart} ms`);
 
-    const tenants = await tenantProvider.listByGuildIds(guildIds);
-    const authorization = new DefaultTenantAuthorizationService(tenantProvider);
+	const tenants = await tenantProvider.listByGuildIds(guildIds);
+	const authorization = new DefaultTenantAuthorizationService(tenantProvider);
 
-    const roleFetchStart = performance.now();
+	const roleFetchStart = performance.now();
 
-    const guildRoles = (await Promise.all(
-        tenants.map(tenant =>
-            discordApi.getGuildUserInfo(tenant.guildId)
-                .then(guildUserInfo => ({
-                    guildId: tenant.guildId,
-                    roles: guildUserInfo.roles || [],
-                    tenant
-                }))
-        )));
+	const guildRoles = await Promise.all(
+		tenants.map((tenant) =>
+			discordApi.getGuildUserInfo(tenant.guildId).then((guildUserInfo) => ({
+				guildId: tenant.guildId,
+				roles: guildUserInfo?.roles || [],
+				tenant
+			}))
+		)
+	);
 
-    const roleFetchEnd = performance.now();
+	const roleFetchEnd = performance.now();
 
-    const permissionLevels = (await Promise.all(
-        guildRoles.map(a =>
-            authorization.getPermissionLevel(a.tenant, session.discordUserId, a.roles)
-                .then(permissionLevel => ({ tenant: a.tenant, permissionLevel }))
-                .catch((err) => {
-                    // Catch any errors in mongodb instances
-                    logger.error({err, tenant:a.tenant.slug},'encountered an error getting permissions for tenant')
-                    return ({ tenant: a.tenant, permissionLevel: undefined});
-                })
-        )
-    ));
+	const permissionLevels = await Promise.all(
+		guildRoles.map((a) =>
+			authorization
+				.getPermissionLevel(a.tenant, session.discordUserId, a.roles)
+				.then((permissionLevel) => ({ tenant: a.tenant, permissionLevel }))
+				.catch((err) => {
+					// Catch any errors in mongodb instances
+					logger.error(
+						{ err, tenant: a.tenant.slug },
+						'encountered an error getting permissions for tenant'
+					);
+					return { tenant: a.tenant, permissionLevel: undefined };
+				})
+		)
+	);
 
-    const permissionFetchEnd = performance.now();
+	const permissionFetchEnd = performance.now();
 
+	const filteredTenants = permissionLevels
+		.filter((item) => item.permissionLevel !== undefined)
+		.map((item) => ({
+			id: item.tenant.id,
+			slug: item.tenant.slug,
+			name: item.tenant.name,
+			guildId: item.tenant.guildId,
+			permissionLevel: item.permissionLevel,
+			description: item.tenant.description
+		}));
 
-    const filteredTenants = permissionLevels
-        .filter(item => item.permissionLevel !== undefined)
-        .map(item => ({
-            id: item.tenant.id,
-            slug: item.tenant.slug,
-            name: item.tenant.name,
-            guildId: item.tenant.guildId,
-            permissionLevel: item.permissionLevel,
-            description: item.tenant.description
-        }));
+	const tenantInfo = filteredTenants
+		.map((tenant) => {
+			return { tenant: tenant, guild: guilds.find((server) => server.id === tenant.guildId) };
+		})
+		.filter((a) => a.guild !== undefined);
 
-    const tenantInfo = filteredTenants
-        .map((tenant) => {
-            return { tenant: tenant, guild: guilds.find(server => server.id === tenant.guildId) };
-        })
-        .filter(a => a.guild !== undefined);
+	const loadEnd = performance.now();
 
-    const loadEnd = performance.now();
+	logger.debug(
+		{
+			userGulds: roleFetchStart - loadStart,
+			roleFetch: roleFetchEnd - roleFetchStart,
+			PermissionFetch: roleFetchEnd - permissionFetchEnd,
+			permissionLevels: permissionFetchEnd - loadEnd
+		},
+		`Tenants loaded in ${loadEnd - loadStart} ms (Guilds: ${roleFetchEnd - roleFetchStart} ms), `
+	);
 
-    logger.debug({ userGulds: roleFetchStart - loadStart, roleFetch: roleFetchEnd - roleFetchStart, PermissionFetch: roleFetchEnd - permissionFetchEnd, permissionLevels: permissionFetchEnd - loadEnd }, `Tenants loaded in ${loadEnd - loadStart} ms (Guilds: ${roleFetchEnd - roleFetchStart} ms), `);
-
-    return {
-        currentTenant: event.locals.tenantContext?.tenant.slug,
-        user: event.locals.user || null,
-        tenants: filteredTenants,
-        tenantInfo,
-    };
+	return {
+		currentTenant: event.locals.tenantContext?.tenant.slug,
+		user: event.locals.user || null,
+		tenants: filteredTenants,
+		tenantInfo
+	};
 }) satisfies LayoutServerLoad;

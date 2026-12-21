@@ -38,3 +38,6 @@ tenants.json
 *.pem
 
 .pnpm-store
+
+# Local Discord mock state
+.dev/

@@ -37,7 +37,7 @@ export const getUserTenants = query(async () => {
 		tenants.map((tenant) =>
 			discordApi.getGuildUserInfo(tenant.guildId).then((guildUserInfo) => ({
 				guildId: tenant.guildId,
-				roles: guildUserInfo.roles || [],
+				roles: guildUserInfo?.roles || [],
 				tenant: tenant
 			}))
 		)
@@ -66,10 +66,7 @@ export const getUserTenants = query(async () => {
 	return (
 		permissionLevels
 			// Filter to tenants where user has SUPPORTER level or higher
-			.filter(
-				(item) =>
-					item.permissionLevel !== undefined
-			)
+			.filter((item) => item.permissionLevel !== undefined)
 			// Map to tenant info object
 			.map((item) => ({
 				id: item.tenant.id,
@@ -136,6 +133,8 @@ export const getActiveTenantGuild = query(async () => {
 	return {
 		tenant: toPublicTenant(context.tenant),
 		permissionLevel: context.permissionLevel,
-		guild: (await discordApi.getUserGuilds()).find((server) => server.id === context.tenant.guildId)
+		guild: (await discordApi.getUserGuilds()).find(
+			(server) => server.id === context.tenant.guildId
+		)
 	};
 });

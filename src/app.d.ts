@@ -1,3 +1,5 @@
+/// <reference types="msw/vite/client" />
+
 import type { TenantContext } from '$lib/server/tenancy/tenantContext';
 import type pino from 'pino';
 import type { PartialGuild } from '$lib/server/discord';
@@ -18,7 +20,7 @@ declare global {
 				discriminator: string;
 				avatar: string | null;
 				guilds: PartialGuild[];
-			}
+			};
 			session: import('$lib/server/auth').SessionValidationResult['session'];
 			tenantContext?: TenantContext;
 			discordApiClient?: import('$lib/server/discord').CacheableDiscordApi;
