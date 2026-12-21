@@ -140,10 +140,11 @@ const handleAuthentication: Handle = async ({ event, resolve }) => {
 			logger.trace('invalid session token in request');
 			auth.deleteSessionTokenCookie(event);
 			event.locals.session = null;
+			event.locals.discordAccessTokens = null;
 			if (event.route.id !== null && event.route.id !== '/auth/login') {
 				return redirect(307, '/auth/login');
 			}
-			// redirect(307, '/auth/login');
+			return resolve(event);
 		}
 
 		event.locals.session = session;

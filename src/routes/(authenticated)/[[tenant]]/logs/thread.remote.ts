@@ -6,7 +6,7 @@ import type { ModmailThread } from '$lib/modmail';
 import { convertBSONtoJS } from '$lib/bsonUtils';
 import { hydrateS3AttachmentURLs } from '$lib/server/s3';
 import type { Filter } from 'mongodb';
-import { redirect } from '@sveltejs/kit';
+import { isHttpError, isRedirect, redirect } from '@sveltejs/kit';
 import { urlWithSearchParams } from '$lib/searchParamUtils';
 import { paramsSchema } from './schema';
 import { MongoThreadRepository } from '$lib/server/repositories/mongoThreadRepository';
@@ -46,6 +46,9 @@ export const getThread = query(z.string(), async (threadId) => {
 
 		return thread;
 	} catch (err) {
+		if (isHttpError(err)) {
+			throw err;
+		}
 		logger.error(err);
 		error(500, 'Internal Server Error', req);
 	}
@@ -139,6 +142,9 @@ export const getThreads = query(paramsSchema, async (params) => {
 			threads: threads
 		};
 	} catch (err) {
+		if (isHttpError(err) || isRedirect(err)) {
+			throw err;
+		}
 		logger.error(err);
 		error(500, 'Internal Server Error', req);
 	}
@@ -165,6 +171,9 @@ export const getThreadsForUser = query(z.string(), async (userId) => {
 			return { message_count: messageCount, ...thread };
 		});
 	} catch (err) {
+		if (isHttpError(err) || isRedirect(err)) {
+			throw err;
+		}
 		logger.error(err);
 		error(500, 'Internal Server Error', req);
 	}
