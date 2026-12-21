@@ -65,7 +65,7 @@ describe('DefaultTenantAuthorizationService', () => {
 			await service.authorize(tenant('owner'), 'other-user', ['owner-user'])
 		).toBeUndefined();
 		expect(await service.authorize(tenant('owner'), 'other-user', ['admin-role'])).toBe(
-			'ADMIN'
+			'ADMINISTRATOR'
 		);
 	});
 
@@ -74,7 +74,7 @@ describe('DefaultTenantAuthorizationService', () => {
 		const service = new DefaultTenantAuthorizationService(provider);
 
 		expect(await service.getPermissionLevel(tenant('admin'), 'user', ['admin-role'])).toBe(
-			'ADMIN'
+			'ADMINISTRATOR'
 		);
 	});
 

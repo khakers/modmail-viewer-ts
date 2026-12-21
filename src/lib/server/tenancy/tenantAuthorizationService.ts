@@ -22,7 +22,7 @@ export interface TenantAuthorizationService {
 export class DefaultTenantAuthorizationService implements TenantAuthorizationService {
 	private readonly cache = new Cacheable({ namespace: 'tenancy' });
 
-	constructor(private readonly provider: TenantProvider) {}
+	constructor(private readonly provider: TenantProvider) { }
 
 	async getPermissionLevel(
 		tenant: TenantDefinition,
@@ -50,10 +50,9 @@ export class DefaultTenantAuthorizationService implements TenantAuthorizationSer
 		switch (level) {
 			case 'OWNER':
 			case 'MODERATOR':
+			case 'ADMINISTRATOR':
 			case 'SUPPORTER':
 				return level;
-			case 'ADMINISTRATOR':
-				return 'ADMIN';
 			default:
 				return undefined;
 		}
