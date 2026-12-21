@@ -38,6 +38,8 @@ Support for Multi-Tenancy means you can have log viewing for as many modmail bot
 Authentication is shared by all users of the app, but a user can only view a modmail instance they have the correct permissions for.
 Tenants are determined by the tenant slug right before the '/log' portion of the url, and configured in the tenant JSON file.
 
+For the current implementation, request flow, permission rules, and error behavior, see [TENANCY.md](docs/dev/TENANCY.md).
+
 If you don't specify a tenant in the URL, the server looks at the Discord servers the user is in and selects the first configured tenant the user can access.
 
 ## Environment variables

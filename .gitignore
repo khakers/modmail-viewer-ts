@@ -41,3 +41,4 @@ tenants.json
 
 # Local Discord mock state
 .dev/
+.plans/
