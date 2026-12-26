@@ -1,4 +1,4 @@
-import { building } from '$app/environment';
+import { building } from '$app/env';
 import { convertBSONtoJS } from '$lib/bsonUtils';
 import type { ModmailThread } from '$lib/modmail';
 import { hydrateS3AttachmentURLs } from '$lib/server/s3';
@@ -38,7 +38,8 @@ export const load: PageServerLoad = async (event) => {
 					}
 					// RETURN
 					return {
-						thread: thread
+						thread
+
 						// shares: (await getThreadShares(event.params.id)).filter(v => (v.expiresAt === null || isBefore(new Date(), v.expiresAt)) ),
 						// shareForm: await superValidate(zod4(formSchema)),
 					};

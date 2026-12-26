@@ -1,4 +1,4 @@
-import { env } from '$env/dynamic/private';
+import { LOG_LEVEL, NODE_ENV } from '$app/env/private';
 import pino from 'pino';
 import { AsyncLocalStorage } from 'node:async_hooks';
 
@@ -14,11 +14,12 @@ if (process.env.NODE_ENV === 'development') {
 }
 
 const logLevel =
-	env.LOG_LEVEL !== undefined && env.LOG_LEVEL !== ''
-		? env.LOG_LEVEL
-		: env.NODE_ENV === 'development'
+	LOG_LEVEL !== undefined && LOG_LEVEL !== ''
+		? LOG_LEVEL
+		: NODE_ENV === 'development'
 			? 'debug'
 			: 'info';
+
 console.log(`Logger initialized with log level: ${logLevel}`);
 export const baseLogger = pino({
 	level: logLevel,

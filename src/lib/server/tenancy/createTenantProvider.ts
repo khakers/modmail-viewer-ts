@@ -1,4 +1,4 @@
-import { building } from '$app/environment';
+import { building } from '$app/env';
 import { env } from '$env/dynamic/private';
 import { DefaultTenantProvider } from './defaultTenantProvider';
 import { MongoTenantConnectionManager } from './mongoTenantConnectionManager';
@@ -12,6 +12,8 @@ export function createTenantProvider(): TenantProvider {
 		'TENANT_SQLITE_PATH',
 		'TENANT_MONGO_CATALOG_URI'
 	] as const;
+
+	// @migration-task Rewrite dynamic env lookup manually.
 	const configuredUnsupportedCatalogs = unsupportedCatalogVariables.filter(
 		(variable) => env[variable]
 	);
