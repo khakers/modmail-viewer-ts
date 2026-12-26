@@ -1,6 +1,5 @@
 import { isHttpError, isRedirect, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { MultitenancyDisabledError } from '$lib/server/tenancy/monoTenantMongodb';
 import type { ModmailThread } from '$lib/modmail';
 import { convertBSONtoJS } from '$lib/bsonUtils';
 import { error } from '$lib/server/skUtils';
@@ -9,23 +8,20 @@ import type { Filter } from 'mongodb';
 import { parseSearchParams } from 'zod-search-params';
 import { urlWithSearchParams } from '$lib/searchParamUtils';
 import { paramsSchema } from './schema';
-
-
-
-
+import { threadRepository } from '$lib/server/repositories/mongoThreadRepository';
 
 export const load: PageServerLoad = async (event) => {
 
    const logger = event.locals.logger;
 
    try {
-      const client = event.locals.Tenant?.mongoClient;
+      const context = event.locals.tenantContext;
 
       const params = parseSearchParams(paramsSchema, event.url.searchParams)
 
-      if (!client) {
+      if (!context) {
          logger.error('Request did not contain ');
-         error(404, `modmail server of id '${event.locals.Tenant?.slug}' not found`, event);
+         error(404, 'Tenant not found', event);
       }
       const filter: Filter<ModmailThread> = {}
 
@@ -40,15 +36,10 @@ export const load: PageServerLoad = async (event) => {
 
       try {
          // sort logs by closed time, last message, and creation date
-         const [threadCount, modmailThreads] = await Promise.all([
-            client.db().collection<ModmailThread>('logs').countDocuments(filter),
-            client.db().collection<ModmailThread>('logs')
-               .find(filter)
-               .sort({ created_at: -1, "messages.timestamp": -1, closed_at: -1, })
-               .skip((params.page - 1) * params.pageSize)
-               .limit(params.pageSize)
-               .toArray()
-         ]);
+         const { threadCount, threads: modmailThreads } = await threadRepository.list(
+            context.tenant,
+            { filter, page: params.page, pageSize: params.pageSize }
+         );
 
          const pageCount = Math.ceil(threadCount / params.pageSize)
 
@@ -89,14 +80,8 @@ export const load: PageServerLoad = async (event) => {
       if (isHttpError(err) || isRedirect(err)) {
          throw err;
       }
-      if (err instanceof MultitenancyDisabledError) {
-
-         logger.error(err);
-         error(404, 'Invalid tenant slug', event);
-      } else {
-         logger.error(err);
-         error(500, "Internal Server Error: Failed to load modmail threads", event);
-      }
+      logger.error(err);
+      error(500, "Internal Server Error: Failed to load modmail threads", event);
    }
 
 

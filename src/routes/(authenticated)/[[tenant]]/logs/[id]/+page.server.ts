@@ -3,10 +3,9 @@ import { convertBSONtoJS } from '$lib/bsonUtils';
 import type { ModmailThread } from '$lib/modmail';
 import { hydrateS3AttachmentURLs } from '$lib/server/s3';
 import { error } from '$lib/server/skUtils';
-import { MultitenancyDisabledError } from '$lib/server/tenancy/monoTenantMongodb';
 import { isHttpError } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-
+import { threadRepository } from '$lib/server/repositories/mongoThreadRepository';
 
 export const load: PageServerLoad = async (event) => {
 
@@ -16,21 +15,17 @@ export const load: PageServerLoad = async (event) => {
 
       try {
          if (!building) {
-            if (!event.locals.Tenant) {
+            const context = event.locals.tenantContext;
+            if (!context) {
                logger.error('Tenant parameter is missing');
                error(404, 'No tenant found', event);
             }
-            const client = event.locals.Tenant.mongoClient;
-
-            if (!client) {
-               logger.error('MongoDB client not found');
-               error(500, `modmail server of id ${event.locals.Tenant.slug} not found`, event);
-            }
 
             try {
-               const modmailThread = await client.db()
-                  .collection('logs')
-                  .findOne<ModmailThread>({ _id: event.params.id });
+               const modmailThread = await threadRepository.findById(
+                  context.tenant,
+                  event.params.id
+               );
 
                if (!modmailThread) {
                   logger.debug({ id: event.params.id }, 'Document not found');
@@ -63,14 +58,8 @@ export const load: PageServerLoad = async (event) => {
          if (isHttpError(err)) {
             throw err;
          }
-         if (err instanceof MultitenancyDisabledError) {
-
-            logger.error(err);
-            error(404, 'Invalid tenant slug', event);
-         } else {
-            logger.error(err);
-            error(500, 'internal error', event);
-         }
+         logger.error(err);
+         error(500, 'internal error', event);
       }
    }
 

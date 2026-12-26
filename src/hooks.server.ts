@@ -3,20 +3,35 @@ import { type Handle, type HandleServerError, redirect, type ServerInit } from '
 import { paraglideMiddleware } from '$lib/paraglide/server';
 import { context, baseLogger, logger } from '$lib/logger';
 import { sequence } from '@sveltejs/kit/hooks';
-import { getTenants, Tenant } from '$lib/server/tenancy/tenant';
 import { CacheableDiscordApi } from '$lib/server/discord';
 import { error } from '$lib/server/skUtils';
-import { getPermisionOrdinal } from '$lib/server/modmail/permissions';
+import { TenantResolver } from '$lib/server/tenancy/tenantResolver';
+import { getTenantProvider, tenantProvider } from '$lib/server/tenancy/createTenantProvider';
+import { tenantAuthorizationService } from '$lib/server/tenancy/tenantAuthorizationService';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { env } from '$env/dynamic/private';
-import { building, dev, version } from '$app/environment';
+import { building, version } from '$app/environment';
 import { OAuth2RequestError } from 'arctic';
 
-export const init: ServerInit = async () => {
-	console.log('init');
+if (import.meta.env.DEV) {
+	const { discordMockReady } = await import('$lib/server/discord-mock/bootstrap');
+	await discordMockReady;
+}
 
-	if (!dev && !building) {
+const noMigrate = env.NO_MIGRATE === 'true';
+
+export const init: ServerInit = async () => {
+	// console.log('init');
+	logger.info({ version }, 'Server initializing');
+	if (!building) {
+		getTenantProvider();
+		const closeProvider = () => tenantProvider.close().catch((err) => logger.error({ err }, 'Failed to close tenant provider'));
+		process.once('SIGTERM', closeProvider);
+		process.once('SIGINT', closeProvider);
+	}
+
+	if (!noMigrate && !building) {
 		logger.info('Running migrations');
 		// TODO db is also initialized in src/lib/server/db/index.ts
 		const db = drizzle(env.DATABASE_URL);
@@ -98,6 +113,9 @@ const handleLogging: Handle = async ({ event, resolve }) => {
 const handleAuthentication: Handle = async ({ event, resolve }) => {
 	const logger = event.locals.logger;
 	if (!building) {
+		if (event.url.pathname.startsWith('/_dev/discord')) {
+			return resolve(event);
+		}
 		if (event.url.pathname === '/favicon.ico') {
 			return resolve(event);
 		}
@@ -123,10 +141,11 @@ const handleAuthentication: Handle = async ({ event, resolve }) => {
 			logger.trace('invalid session token in request');
 			auth.deleteSessionTokenCookie(event);
 			event.locals.session = null;
+			event.locals.discordAccessTokens = null;
 			if (event.route.id !== null && event.route.id !== '/auth/login') {
 				return redirect(307, '/auth/login');
 			}
-			// redirect(307, '/auth/login');
+			return resolve(event);
 		}
 
 		event.locals.session = session;
@@ -195,41 +214,46 @@ const handleInjectTenant: Handle = async ({ event, resolve }) => {
 				{ routeId: event.route.id, tenant: event.params.tenant },
 				'Injecting Tenant information'
 			);
-			if (!event.params.tenant) {
-				// TODO choose the first tenant if the user has access to any tenants
-				// the discord guild information endpoint has a rate of 5 requests every few minutes so checking permisssions will likely get rate limited
+			const resolver = new TenantResolver(tenantProvider);
+			let resolvedPermissionLevel: App.Locals['tenantContext'] extends infer C
+				? C extends { permissionLevel: infer P }
+					? P
+					: undefined
+				: undefined;
+			const tenant = await resolver.resolve(
+				event.params.tenant,
+				event.locals.user.guilds.map((guild) => guild.id),
+				event.params.tenant
+					? undefined
+					: async (candidate) => {
+						if (!event.locals.discordAccessTokens || !event.locals.session) return false;
 
-				const tenants = await getTenants(event.locals.user.guilds.map((guild) => guild.id));
-				if (tenants.length === 0) {
-					logger.debug('The user does not have any discord guilds with tenants');
-					return error(404, 'Tenant not found');
-				}
-				event.locals.Tenant = tenants[0];
-				logger.debug(
-					{ tenantId: event.locals.Tenant.id },
-					"No tenant specified in the request, using first tenant that matched the user's guilds"
-				);
-			} else {
-				try {
-					event.locals.Tenant = await Tenant.create(event.params.tenant);
-				} catch (e) {
-					if (e instanceof Error && e.name === 'TenantNotFoundError') {
-						logger.error(
-							{ err: e, tenantSlug: event.params.tenant },
-							'Tenant not found'
+						const discordApi =
+							event.locals.discordApiClient ??
+							CacheableDiscordApi.fromSession(event.locals.discordAccessTokens);
+						const guildUserInfo = await discordApi.getGuildUserInfo(candidate.guildId);
+						if (!guildUserInfo) return false;
+
+						const permissionLevel = await tenantAuthorizationService.authorize(
+							candidate,
+							event.locals.session.discordUserId,
+							guildUserInfo.roles
 						);
-						return error(404, 'Tenant not found', event);
+						if (permissionLevel !== undefined) {
+							resolvedPermissionLevel = permissionLevel;
+							return true;
+						}
+						return false;
 					}
-					logger.error(
-						{ err: e, tenantSlug: event.params.tenant },
-						'Error loading tenant'
-					);
-					return error(500, 'encountered an error loading tenant', event);
-				}
+			);
+			if (!tenant) {
+				logger.debug('The user does not have access to a configured tenant');
+				return error(404, 'Tenant not found', event);
 			}
+			event.locals.tenantContext = { tenant, permissionLevel: resolvedPermissionLevel };
 			event.locals.logger = event.locals.logger.child({
-				tenantId: event.locals.Tenant.id,
-				tenantSlug: event.locals.Tenant.slug
+				tenantId: tenant.id,
+				tenantSlug: tenant.slug
 			});
 		}
 	}
@@ -247,28 +271,34 @@ const handleTenancyAuthorization: Handle = async ({ event, resolve }) => {
 		// TODO sveltekit does not support a custom error page for errors thrown via hooks
 		if (event.route.id?.startsWith('/(authenticated)/[[tenant]]')) {
 			// Ensure the user has access to the tenant
-			if (!event.locals.Tenant) {
+			const tenantContext = event.locals.tenantContext;
+			if (!tenantContext) {
 				// No tenant found, return without resolving
 				logger.trace('No tenant found for request');
+				return resolve(event);
+			}
+			if (tenantContext.permissionLevel !== undefined) {
 				return resolve(event);
 			}
 			if (!event.locals.discordAccessTokens) {
 				logger.error('No discord access tokens in request locals');
 				error(500, 'internal error', event);
 			}
-			const discordAPi = CacheableDiscordApi.fromSession(event.locals.discordAccessTokens);
+			const discordAPi =
+				event.locals.discordApiClient ??
+				CacheableDiscordApi.fromSession(event.locals.discordAccessTokens);
 			logger.trace(
 				{
-					tenantId: event.locals.Tenant.id,
+					tenantId: tenantContext.tenant.id,
 					discordUserId: event.locals.session.discordUserId
 				},
 				'Checking permissions for tenant'
 			);
 
-			const tenantServerId = event.locals.Tenant.guildId;
+			const tenantServerId = tenantContext.tenant.guildId;
 			if (!tenantServerId) {
 				logger.error(
-					{ tenantId: event.locals.Tenant.id },
+					{ tenantId: tenantContext.tenant.id },
 					'Tenant configuration missing guild id'
 				);
 				error(500, 'Tenant configuration missing guild id', event);
@@ -281,7 +311,7 @@ const handleTenancyAuthorization: Handle = async ({ event, resolve }) => {
 				// User is not part of the guild
 				logger.trace(
 					{
-						tenantId: event.locals.Tenant.id,
+						tenantId: tenantContext.tenant.id,
 						discordUserId: event.locals.session.discordUserId
 					},
 					'User not found in tenant guild'
@@ -289,9 +319,10 @@ const handleTenancyAuthorization: Handle = async ({ event, resolve }) => {
 				// Redirect to unauthorized or some other page
 				return error(403, 'You do not have access to this tenant', event);
 			}
-			const permissionLevel = await event.locals.Tenant.getPermissionsLevel(
-				userGuildInfo.roles,
-				event.locals.session.discordUserId
+			const permissionLevel = await tenantAuthorizationService.authorize(
+				tenantContext.tenant,
+				event.locals.session.discordUserId,
+				userGuildInfo.roles
 			);
 
 			logger.trace(
@@ -301,16 +332,17 @@ const handleTenancyAuthorization: Handle = async ({ event, resolve }) => {
 				'Determined user permission level for tenant'
 			);
 
-			if (
-				permissionLevel === undefined ||
-				getPermisionOrdinal(permissionLevel) < getPermisionOrdinal('SUPPORTER')
-			) {
+			if (permissionLevel === undefined) {
 				logger.trace(
-					{ discordUserId: event.locals.session.id, tenantId: event.locals.Tenant.id },
+					{
+						discordUserId: event.locals.session.discordUserId,
+						tenantId: tenantContext.tenant.id
+					},
 					'User is not authorized to access this tenant'
 				);
 				return error(403, 'You do not have access to this tenant', event);
 			}
+			event.locals.tenantContext = { ...tenantContext, permissionLevel };
 		}
 	}
 	return resolve(event);

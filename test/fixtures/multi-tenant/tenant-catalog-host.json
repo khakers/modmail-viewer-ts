@@ -1,0 +1,62 @@
+[
+  {
+    "id": "acme-support",
+    "slug": "acme",
+    "name": "Acme & Sons Support",
+    "title": "Acme Support",
+    "description": "A compact support queue for a small fictional software company.",
+    "connection_uri": "mongodb://host.docker.internal:27017/modmail_fixture_acme",
+    "guild_id": "700000000000000001",
+    "bot_id": "710000000000000001",
+    "database_name": "modmail_fixture_acme",
+    "thread_collection_name": "logs"
+  },
+  {
+    "id": "short",
+    "slug": "short",
+    "name": "Q",
+    "title": "Q",
+    "description": "The intentionally short-name tenant.",
+    "connection_uri": "mongodb://host.docker.internal:27017/modmail_fixture_short",
+    "guild_id": "700000000000000002",
+    "bot_id": "710000000000000002",
+    "database_name": "modmail_fixture_short",
+    "thread_collection_name": "logs"
+  },
+  {
+    "id": "international-society",
+    "slug": "experimental-society",
+    "name": "The International Society for Experimental Cartography, Language, and Tea",
+    "title": "ISECLT Member Services",
+    "description": "A long-name tenant used to exercise navigation, truncation, search, and tenant switching.",
+    "connection_uri": "mongodb://host.docker.internal:27017/modmail_fixture_society",
+    "guild_id": "700000000000000003",
+    "bot_id": "710000000000000003",
+    "database_name": "modmail_fixture_society",
+    "thread_collection_name": "logs"
+  },
+  {
+    "id": "pixel-harbor",
+    "slug": "pixel-harbor",
+    "name": "Pixel Harbor Community",
+    "title": "Pixel Harbor",
+    "description": "A busy community queue with recurring users and a broad mix of conversations.",
+    "connection_uri": "mongodb://host.docker.internal:27017/modmail_fixture_pixel_harbor",
+    "guild_id": "700000000000000004",
+    "bot_id": "710000000000000004",
+    "database_name": "modmail_fixture_pixel_harbor",
+    "thread_collection_name": "logs"
+  },
+  {
+    "id": "northstar-enterprise",
+    "slug": "northstar-enterprise",
+    "name": "Northstar Enterprise Customer Operations",
+    "title": "Northstar Enterprise Operations",
+    "description": "A large synthetic tenant for pagination, dashboards, filtering, and performance-oriented development.",
+    "connection_uri": "mongodb://host.docker.internal:27017/modmail_fixture_northstar",
+    "guild_id": "700000000000000005",
+    "bot_id": "710000000000000005",
+    "database_name": "modmail_fixture_northstar",
+    "thread_collection_name": "logs"
+  }
+]

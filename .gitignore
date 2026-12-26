@@ -17,6 +17,7 @@ Thumbs.db
 .env.*
 !.env.example
 !.env.test
+!.env.development.example
 
 # Vite
 vite.config.js.timestamp-*
@@ -35,3 +36,9 @@ tenants.json
 .idea/
 
 *.pem
+
+.pnpm-store
+
+# Local Discord mock state
+.dev/
+.plans/
