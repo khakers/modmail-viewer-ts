@@ -1,3 +1,4 @@
+import { building } from '$app/environment';
 import { env } from '$env/dynamic/private';
 
 const DEFAULT_DISCORD_API_URL = 'https://discord.com/api/v10';
@@ -23,7 +24,7 @@ function normalizeCacheTtl(value: string | undefined): DiscordCacheTtl {
 const mockEnabled = env.DISCORD_MOCK_ENABLED?.toLowerCase() === 'true';
 const isProduction = process.env.NODE_ENV === 'production';
 
-if (mockEnabled && isProduction && env.DISCORD_MOCK_ALLOW_PRODUCTION !== 'true') {
+if (!building && mockEnabled && isProduction && env.DISCORD_MOCK_ALLOW_PRODUCTION !== 'true') {
 	throw new Error(
 		'DISCORD_MOCK_ENABLED cannot be used in production. Set DISCORD_MOCK_ALLOW_PRODUCTION=true only for an explicitly isolated test deployment.'
 	);

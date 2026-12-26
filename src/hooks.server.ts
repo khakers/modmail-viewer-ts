@@ -6,7 +6,7 @@ import { sequence } from '@sveltejs/kit/hooks';
 import { CacheableDiscordApi } from '$lib/server/discord';
 import { error } from '$lib/server/skUtils';
 import { TenantResolver } from '$lib/server/tenancy/tenantResolver';
-import { tenantProvider } from '$lib/server/tenancy/createTenantProvider';
+import { getTenantProvider, tenantProvider } from '$lib/server/tenancy/createTenantProvider';
 import { DefaultTenantAuthorizationService } from '$lib/server/tenancy/tenantAuthorizationService';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
@@ -25,6 +25,7 @@ export const init: ServerInit = async () => {
 	// console.log('init');
 	logger.info({ version }, 'Server initializing');
 	if (!building) {
+		getTenantProvider();
 		const closeProvider = () => tenantProvider.close().catch((err) => logger.error({ err }, 'Failed to close tenant provider'));
 		process.once('SIGTERM', closeProvider);
 		process.once('SIGINT', closeProvider);

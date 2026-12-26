@@ -1,3 +1,4 @@
+import { building } from '$app/environment';
 import { env } from '$env/dynamic/private';
 import { DefaultTenantProvider } from './defaultTenantProvider';
 import { MongoTenantConnectionManager } from './mongoTenantConnectionManager';
@@ -46,4 +47,21 @@ export function createTenantProvider(): TenantProvider {
 	);
 }
 
-export const tenantProvider = createTenantProvider();
+let instance: TenantProvider | undefined;
+
+export function getTenantProvider(): TenantProvider {
+	if (building) {
+		throw new Error('TenantProvider cannot be initialized during build');
+	}
+	return (instance ??= createTenantProvider());
+}
+
+export const tenantProvider: TenantProvider = {
+	getBySlug: (slug) => getTenantProvider().getBySlug(slug),
+	getById: (id) => getTenantProvider().getById(id),
+	list: () => getTenantProvider().list(),
+	listByGuildIds: (guildIds) => getTenantProvider().listByGuildIds(guildIds),
+	getClient: (tenant) => getTenantProvider().getClient(tenant),
+	getDatabase: (tenant) => getTenantProvider().getDatabase(tenant),
+	close: () => (instance ? instance.close() : Promise.resolve())
+};
