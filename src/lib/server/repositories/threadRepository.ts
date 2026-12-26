@@ -19,6 +19,11 @@ export interface ThreadRepository {
 		threadId: string
 	): Promise<ModmailThread | null>;
 
+	count(
+		tenant: TenantDefinition,
+		filter?: Filter<ModmailThread>
+	): Promise<number>;
+
 	list(
 		tenant: TenantDefinition,
 		params: ThreadListParams

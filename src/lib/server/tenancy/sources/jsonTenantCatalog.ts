@@ -5,21 +5,21 @@ import type { TenantDefinition } from '../types';
 import { logger } from '$lib/logger';
 
 const tenantInputSchema = z.object({
-	id: z.string(),
-	slug: z.string(),
+	id: z.string().min(1),
+	slug: z.string().min(1),
 	name: z.string().optional(),
 	title: z.string().optional(),
 	description: z.string().optional(),
-	connection_uri: z.string().optional(),
-	connectionUri: z.string().optional(),
-	guild_id: z.string().optional(),
-	guildId: z.string().optional(),
-	bot_id: z.string().optional(),
-	botId: z.string().optional(),
-	database_name: z.string().optional(),
-	databaseName: z.string().optional(),
-	thread_collection_name: z.string().optional(),
-	threadCollectionName: z.string().optional()
+	connection_uri: z.string().min(1).optional(),
+	connectionUri: z.string().min(1).optional(),
+	guild_id: z.string().min(1).optional(),
+	guildId: z.string().min(1).optional(),
+	bot_id: z.string().min(1).optional(),
+	botId: z.string().min(1).optional(),
+	database_name: z.string().min(1).optional(),
+	databaseName: z.string().min(1).optional(),
+	thread_collection_name: z.string().min(1).optional(),
+	threadCollectionName: z.string().min(1).optional()
 });
 
 type TenantInput = z.infer<typeof tenantInputSchema>;
@@ -32,7 +32,7 @@ function selectField(
 ) {
 	const snakeValue = input[snakeCase];
 	const camelValue = input[camelCase];
-	if (snakeValue && camelValue && snakeValue !== camelValue) {
+	if (snakeValue !== undefined && camelValue !== undefined && snakeValue !== camelValue) {
 		throw new Error(`Conflicting tenant fields: ${field}`);
 	}
 	return camelValue ?? snakeValue;
@@ -84,8 +84,12 @@ export class JsonTenantCatalog implements TenantCatalog {
 	static fromFile(path: string) {
 		const contents = readFileSync(path, 'utf8');
 		const parsed = z.array(tenantInputSchema).parse(JSON.parse(contents));
-		logger.trace({parsed},`Parsed tenant definitions`);
-		return new JsonTenantCatalog(parsed.map(normalizeTenant));
+		const normalized = parsed.map(normalizeTenant);
+		logger.trace(
+			{ count: normalized.length, slugs: normalized.map((tenant) => tenant.slug) },
+			'Parsed tenant definitions'
+		);
+		return new JsonTenantCatalog(normalized);
 	}
 
 	async getBySlug(slug: string) {

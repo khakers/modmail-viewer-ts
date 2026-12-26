@@ -104,6 +104,16 @@ describe('MongoThreadRepository', () => {
 		expect(result).toEqual({ threads: [], threadCount: 0 });
 	});
 
+	it('counts threads with an optional filter', async () => {
+		const setup = repositoryFor({ countResult: 7 });
+
+		expect(await setup.repository.count(tenant, { open: true })).toBe(7);
+		expect(setup.collection.countDocuments).toHaveBeenCalledWith({ open: true });
+
+		expect(await setup.repository.count(tenant)).toBe(7);
+		expect(setup.collection.countDocuments).toHaveBeenCalledWith({});
+	});
+
 	it('finds a thread by ID or returns null', async () => {
 		const existing = thread('1');
 		const foundSetup = repositoryFor({ findOneResult: existing });

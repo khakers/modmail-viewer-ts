@@ -7,7 +7,7 @@ import { CacheableDiscordApi } from '$lib/server/discord';
 import { error } from '$lib/server/skUtils';
 import { TenantResolver } from '$lib/server/tenancy/tenantResolver';
 import { getTenantProvider, tenantProvider } from '$lib/server/tenancy/createTenantProvider';
-import { DefaultTenantAuthorizationService } from '$lib/server/tenancy/tenantAuthorizationService';
+import { tenantAuthorizationService } from '$lib/server/tenancy/tenantAuthorizationService';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { env } from '$env/dynamic/private';
@@ -215,6 +215,11 @@ const handleInjectTenant: Handle = async ({ event, resolve }) => {
 				'Injecting Tenant information'
 			);
 			const resolver = new TenantResolver(tenantProvider);
+			let resolvedPermissionLevel: App.Locals['tenantContext'] extends infer C
+				? C extends { permissionLevel: infer P }
+					? P
+					: undefined
+				: undefined;
 			const tenant = await resolver.resolve(
 				event.params.tenant,
 				event.locals.user.guilds.map((guild) => guild.id),
@@ -223,23 +228,29 @@ const handleInjectTenant: Handle = async ({ event, resolve }) => {
 					: async (candidate) => {
 						if (!event.locals.discordAccessTokens || !event.locals.session) return false;
 
-						const discordApi = CacheableDiscordApi.fromSession(
-							event.locals.discordAccessTokens
-						);
+						const discordApi =
+							event.locals.discordApiClient ??
+							CacheableDiscordApi.fromSession(event.locals.discordAccessTokens);
 						const guildUserInfo = await discordApi.getGuildUserInfo(candidate.guildId);
 						if (!guildUserInfo) return false;
 
-						const permissionLevel = await new DefaultTenantAuthorizationService(
-							tenantProvider
-						).authorize(candidate, event.locals.session.discordUserId, guildUserInfo.roles);
-						return permissionLevel !== undefined;
+						const permissionLevel = await tenantAuthorizationService.authorize(
+							candidate,
+							event.locals.session.discordUserId,
+							guildUserInfo.roles
+						);
+						if (permissionLevel !== undefined) {
+							resolvedPermissionLevel = permissionLevel;
+							return true;
+						}
+						return false;
 					}
 			);
 			if (!tenant) {
 				logger.debug('The user does not have access to a configured tenant');
 				return error(404, 'Tenant not found', event);
 			}
-			event.locals.tenantContext = { tenant, permissionLevel: undefined };
+			event.locals.tenantContext = { tenant, permissionLevel: resolvedPermissionLevel };
 			event.locals.logger = event.locals.logger.child({
 				tenantId: tenant.id,
 				tenantSlug: tenant.slug
@@ -266,11 +277,16 @@ const handleTenancyAuthorization: Handle = async ({ event, resolve }) => {
 				logger.trace('No tenant found for request');
 				return resolve(event);
 			}
+			if (tenantContext.permissionLevel !== undefined) {
+				return resolve(event);
+			}
 			if (!event.locals.discordAccessTokens) {
 				logger.error('No discord access tokens in request locals');
 				error(500, 'internal error', event);
 			}
-			const discordAPi = CacheableDiscordApi.fromSession(event.locals.discordAccessTokens);
+			const discordAPi =
+				event.locals.discordApiClient ??
+				CacheableDiscordApi.fromSession(event.locals.discordAccessTokens);
 			logger.trace(
 				{
 					tenantId: tenantContext.tenant.id,
@@ -303,9 +319,7 @@ const handleTenancyAuthorization: Handle = async ({ event, resolve }) => {
 				// Redirect to unauthorized or some other page
 				return error(403, 'You do not have access to this tenant', event);
 			}
-			const permissionLevel = await new DefaultTenantAuthorizationService(
-				tenantProvider
-			).authorize(
+			const permissionLevel = await tenantAuthorizationService.authorize(
 				tenantContext.tenant,
 				event.locals.session.discordUserId,
 				userGuildInfo.roles
@@ -320,7 +334,10 @@ const handleTenancyAuthorization: Handle = async ({ event, resolve }) => {
 
 			if (permissionLevel === undefined) {
 				logger.trace(
-					{ discordUserId: event.locals.session.id, tenantId: tenantContext.tenant.id },
+					{
+						discordUserId: event.locals.session.discordUserId,
+						tenantId: tenantContext.tenant.id
+					},
 					'User is not authorized to access this tenant'
 				);
 				return error(403, 'You do not have access to this tenant', event);

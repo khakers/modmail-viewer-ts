@@ -11,10 +11,7 @@ import { error } from '$lib/server/skUtils';
 import { isAfter, isBefore } from 'date-fns';
 import { getPermisionOrdinal, type PermissionLevel } from '$lib/server/modmail/permissions';
 import { isoDateStringToDate } from '$lib/zod-helpers';
-import { MongoThreadRepository } from '$lib/server/repositories/mongoThreadRepository';
-import { tenantProvider } from '$lib/server/tenancy/createTenantProvider';
-
-const threadRepository = new MongoThreadRepository(tenantProvider);
+import { threadRepository } from '$lib/server/repositories/mongoThreadRepository';
 
 // Check the user's permissions for the tenant and throw a 403 if they don't meet the required level
 async function permissionGuard(requiredLevel: PermissionLevel): Promise<void> {
@@ -103,15 +100,7 @@ export const shareThread = form(
 		}
 
 		// TODO Allow per tenant configuration of minimum permission level required to share a thread
-		try {
-			await permissionGuard('SUPPORTER');
-		} catch (err) {
-			logger.error(
-				{ error: err instanceof Error ? err.message : String(err) },
-				'Permission guard threw an error'
-			);
-			error(403, 'Forbidden');
-		}
+		await permissionGuard('SUPPORTER');
 
 		logger.debug({ data }, 'shareThread called'); // thread id
 

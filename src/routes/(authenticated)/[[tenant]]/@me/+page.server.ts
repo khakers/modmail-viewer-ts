@@ -22,7 +22,9 @@ export const load = (async (event) => {
     if (!event.locals.discordAccessTokens) {
         error(500, 'Discord user information not found', event);
     }
-    const discordApi = CacheableDiscordApi.fromSession(event.locals.discordAccessTokens);
+    const discordApi =
+        event.locals.discordApiClient ??
+        CacheableDiscordApi.fromSession(event.locals.discordAccessTokens);
 
     const discordServer = await discordApi.getGuildUserInfo(context.tenant.guildId);
 

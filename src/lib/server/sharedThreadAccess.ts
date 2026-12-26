@@ -50,7 +50,7 @@ export function redactSharedThread(
 						discriminator: '0',
 						id: '0',
 						mod: true,
-						name: '__hidden__'
+						name: 'anonymous'
 					}
 				};
 			})

@@ -32,15 +32,6 @@ export async function shareThread(threadId: string, tenantId: string, author: st
 
 }
 
-export async function getThreadShares(threadId: string) {
-    const res = await db
-        .select()
-        .from(sharedThreads)
-        .where(eq(sharedThreads.threadId, threadId))
-
-    return res;
-}
-
 export async function getSharedThread(uuid:string) {
     const [res] = await db
         .select()

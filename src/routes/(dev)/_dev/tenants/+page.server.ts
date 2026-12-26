@@ -37,7 +37,7 @@ function toTenantPermissionLevel(
 		case 'OWNER':
 			return 'OWNER';
 		case 'ADMINISTRATOR':
-			return 'ADMIN';
+			return 'ADMINISTRATOR';
 		case 'MODERATOR':
 			return 'MODERATOR';
 		case 'SUPPORTER':
@@ -170,7 +170,8 @@ export const load: PageServerLoad = async (event) => {
 		error(401, 'Sign in to inspect tenant permissions', event);
 	}
 
-	const discordApi = CacheableDiscordApi.fromSession(discordTokens);
+	const discordApi =
+		event.locals.discordApiClient ?? CacheableDiscordApi.fromSession(discordTokens);
 	const tenants = await tenantProvider.list();
 	const diagnostics = await Promise.all(
 		tenants.map((tenant) => inspectTenant(tenant, discordApi, session.discordUserId))

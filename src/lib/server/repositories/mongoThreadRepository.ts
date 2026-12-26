@@ -1,5 +1,6 @@
-import type { Collection } from 'mongodb';
+import type { Collection, Filter } from 'mongodb';
 import type { ModmailThread } from '$lib/modmail';
+import { tenantProvider } from '../tenancy/createTenantProvider';
 import type { TenantProvider } from '../tenancy/tenantProvider';
 import type { TenantDefinition } from '../tenancy/types';
 import type { ThreadListParams, ThreadPage, ThreadRepository } from './threadRepository';
@@ -9,7 +10,11 @@ export class MongoThreadRepository implements ThreadRepository {
 
 	private async collection(tenant: TenantDefinition): Promise<Collection<ModmailThread>> {
 		const db = await this.provider.getDatabase(tenant);
-		return await db.collection<ModmailThread>(tenant.threadCollectionName || 'logs');
+		return db.collection<ModmailThread>(tenant.threadCollectionName || 'logs');
+	}
+
+	async count(tenant: TenantDefinition, filter: Filter<ModmailThread> = {}) {
+		return (await this.collection(tenant)).countDocuments(filter);
 	}
 
 	async list(tenant: TenantDefinition, params: ThreadListParams) {
@@ -64,3 +69,5 @@ export class MongoThreadRepository implements ThreadRepository {
 		return (await this.collection(tenant)).findOne({ _id: threadId });
 	}
 }
+
+export const threadRepository = new MongoThreadRepository(tenantProvider);

@@ -63,5 +63,10 @@ export const tenantProvider: TenantProvider = {
 	listByGuildIds: (guildIds) => getTenantProvider().listByGuildIds(guildIds),
 	getClient: (tenant) => getTenantProvider().getClient(tenant),
 	getDatabase: (tenant) => getTenantProvider().getDatabase(tenant),
-	close: () => (instance ? instance.close() : Promise.resolve())
+	close: async () => {
+		if (!instance) return;
+		const current = instance;
+		instance = undefined;
+		await current.close();
+	}
 };

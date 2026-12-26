@@ -3,12 +3,10 @@ import { getSharedThread } from '$lib/server/thread-sharing';
 import { decodeBase64UUID } from '$lib/uuid-utils';
 import type { PageServerLoad } from './$types';
 import { tenantProvider } from '$lib/server/tenancy/createTenantProvider';
-import { MongoThreadRepository } from '$lib/server/repositories/mongoThreadRepository';
+import { threadRepository } from '$lib/server/repositories/mongoThreadRepository';
 import { convertBSONtoJS } from '$lib/bsonUtils';
 import type { ModmailThread } from '$lib/modmail';
 import { getSharedThreadAccessError, redactSharedThread } from '$lib/server/sharedThreadAccess';
-
-const threadRepository = new MongoThreadRepository(tenantProvider);
 
 export const load = (async (event) => {
 	const id: string = decodeBase64UUID(event.params.id);

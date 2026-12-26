@@ -3,15 +3,10 @@ import { getModmailPermissions, getUserPermissionLevel } from '$lib/server/modma
 import { Cacheable } from 'cacheable';
 import { coalesceAsync } from '$lib/server/coaleseAsync';
 import { sha256HashString } from '$lib/server/hash';
+import { tenantProvider } from './createTenantProvider';
 import type { TenantProvider } from './tenantProvider';
 
 export interface TenantAuthorizationService {
-	getPermissionLevel(
-		tenant: TenantDefinition,
-		discordUserId: string,
-		discordRoles: readonly string[]
-	): Promise<TenantPermissionLevel>;
-
 	authorize(
 		tenant: TenantDefinition,
 		discordUserId: string,
@@ -22,14 +17,14 @@ export interface TenantAuthorizationService {
 export class DefaultTenantAuthorizationService implements TenantAuthorizationService {
 	private readonly cache = new Cacheable({ namespace: 'tenancy' });
 
-	constructor(private readonly provider: TenantProvider) { }
+	constructor(private readonly provider: TenantProvider) {}
 
-	async getPermissionLevel(
+	async authorize(
 		tenant: TenantDefinition,
 		discordUserId: string,
 		discordRoles: readonly string[]
 	): Promise<TenantPermissionLevel> {
-		const key = `levelPermissions::${sha256HashString(tenant.slug + tenant.botId)}`;
+		const key = `levelPermissions::${sha256HashString(`${tenant.id}:${tenant.botId}`)}`;
 		let permissionMap = await this.cache.get<Parameters<typeof getUserPermissionLevel>[0]>(key);
 
 		if (permissionMap === undefined) {
@@ -57,12 +52,6 @@ export class DefaultTenantAuthorizationService implements TenantAuthorizationSer
 				return undefined;
 		}
 	}
-
-	authorize(
-		tenant: TenantDefinition,
-		discordUserId: string,
-		discordRoles: readonly string[]
-	) {
-		return this.getPermissionLevel(tenant, discordUserId, discordRoles);
-	}
 }
+
+export const tenantAuthorizationService = new DefaultTenantAuthorizationService(tenantProvider);

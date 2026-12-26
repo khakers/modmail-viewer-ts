@@ -9,10 +9,7 @@ import type { Filter } from 'mongodb';
 import { isHttpError, isRedirect, redirect } from '@sveltejs/kit';
 import { urlWithSearchParams } from '$lib/searchParamUtils';
 import { paramsSchema } from './schema';
-import { MongoThreadRepository } from '$lib/server/repositories/mongoThreadRepository';
-import { tenantProvider } from '$lib/server/tenancy/createTenantProvider';
-
-const threadRepository = new MongoThreadRepository(tenantProvider);
+import { threadRepository } from '$lib/server/repositories/mongoThreadRepository';
 
 // Helper to guard and get common request values
 function guard() {
@@ -81,7 +78,7 @@ export const getThreadPagination = query(paramsSchema.omit({ page: true }), asyn
 		}
 	}
 
-	const threadCount = (await repository.list(tenant, { filter, page: 1, pageSize: 1 })).threadCount;
+	const threadCount = await repository.count(tenant, filter);
 
 	return {
 		pageCount: Math.ceil(threadCount / params.pageSize),

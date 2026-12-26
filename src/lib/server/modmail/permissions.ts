@@ -42,7 +42,7 @@ export async function getModmailPermissions(client: Db, botId: string): Promise<
         return {};
     }
 
-    return config.level_permissions || []; // Return the permissions array or an empty array if undefined
+    return config.level_permissions ?? {}; // Return the permissions map or an empty object if undefined
 }
 
 export function getUserPermissionLevel(permissions: Partial<config["level_permissions"]>, userId: string, roles: string[] | undefined): PermissionLevel {

@@ -5,10 +5,7 @@ import { hydrateS3AttachmentURLs } from '$lib/server/s3';
 import { error } from '$lib/server/skUtils';
 import { isHttpError } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { MongoThreadRepository } from '$lib/server/repositories/mongoThreadRepository';
-import { tenantProvider } from '$lib/server/tenancy/createTenantProvider';
-
-const threadRepository = new MongoThreadRepository(tenantProvider);
+import { threadRepository } from '$lib/server/repositories/mongoThreadRepository';
 
 export const load: PageServerLoad = async (event) => {
 

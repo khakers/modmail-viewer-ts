@@ -8,10 +8,7 @@ import type { Filter } from 'mongodb';
 import { parseSearchParams } from 'zod-search-params';
 import { urlWithSearchParams } from '$lib/searchParamUtils';
 import { paramsSchema } from './schema';
-import { MongoThreadRepository } from '$lib/server/repositories/mongoThreadRepository';
-import { tenantProvider } from '$lib/server/tenancy/createTenantProvider';
-
-const threadRepository = new MongoThreadRepository(tenantProvider);
+import { threadRepository } from '$lib/server/repositories/mongoThreadRepository';
 
 export const load: PageServerLoad = async (event) => {
 

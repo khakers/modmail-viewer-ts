@@ -68,6 +68,7 @@ describe('shared thread access', () => {
 			'anonymous'
 		]);
 		expect(redacted.messages[1]?.author.id).toBe('0');
+		expect(redacted.messages[1]?.author.name).toBe('anonymous');
 		expect(thread.messages).toHaveLength(4);
 	});
 

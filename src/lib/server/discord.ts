@@ -1,3 +1,4 @@
+import { OAuth2RequestError } from 'arctic';
 import { discord, getDiscordRefreshToken, purgeRefreshToken, updateAccessToken } from './auth';
 import { logger } from '$lib/logger';
 import { Cacheable } from 'cacheable';
@@ -193,6 +194,9 @@ export class DiscordApi {
 						'encountered an error trying to purge refresh token after failed refresh attempt',
 						{ cause: purgeErr }
 					);
+				}
+				if (err instanceof OAuth2RequestError) {
+					throw err;
 				}
 				throw new Error('Discord access token refresh failed', { cause: err });
 			}
@@ -460,16 +464,17 @@ export class CacheableDiscordApi {
 			return response;
 		}
 
-		const key = 'getGuildUserInfo::' + sha256HashString(this.discordToken.uid + guildId);
+		const key = 'getGuildUserInfo::' + sha256HashString(`${this.discordToken.uid}:${guildId}`);
 
 		let response = await this.getCached<GuildMember>(key);
 
 		if (response === undefined) {
 			log.trace({ key }, 'cache miss');
 
-			// we coalesce with the token since within the space any duplicates will happen we know the token but not necessarily the uid
+			// we coalesce with the token and guildId since concurrent lookups span multiple guilds
 			response = await coalesceAsync(
-				'discordApi::getGuildUserInfo' + sha256HashString(this.discordToken.accessToken),
+				'discordApi::getGuildUserInfo::' +
+					sha256HashString(`${this.discordToken.accessToken}:${guildId}`),
 				async () => {
 					response = await this.DiscordAPI.getGuildUserInfo(guildId);
 
