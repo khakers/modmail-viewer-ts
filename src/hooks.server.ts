@@ -10,8 +10,8 @@ import { getTenantProvider, tenantProvider } from '$lib/server/tenancy/createTen
 import { tenantAuthorizationService } from '$lib/server/tenancy/tenantAuthorizationService';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
-import { env } from '$env/dynamic/private';
-import { building, version } from '$app/environment';
+import { NO_MIGRATE, DATABASE_URL } from '$app/env/private';
+import { building, version } from '$app/env';
 import { OAuth2RequestError } from 'arctic';
 
 if (import.meta.env.DEV) {
@@ -19,7 +19,7 @@ if (import.meta.env.DEV) {
 	await discordMockReady;
 }
 
-const noMigrate = env.NO_MIGRATE === 'true';
+const noMigrate = NO_MIGRATE === 'true';
 
 export const init: ServerInit = async () => {
 	// console.log('init');
@@ -37,10 +37,9 @@ export const init: ServerInit = async () => {
 	if (!noMigrate && !building) {
 		logger.info('Running migrations');
 		// TODO db is also initialized in src/lib/server/db/index.ts
-		const db = drizzle(env.DATABASE_URL);
-		migrate(db, {
-			migrationsFolder: './drizzle'
-		});
+		const db = drizzle(DATABASE_URL);
+
+		migrate(db, { migrationsFolder: './drizzle' });
 	}
 	logger.info({ version }, 'Server initialized');
 };
@@ -170,7 +169,7 @@ const handleAuthentication: Handle = async ({ event, resolve }) => {
 					avatar: userdata.avatar
 						? `https://cdn.discordapp.com/avatars/${userdata.id}/${userdata.avatar}.png`
 						: null,
-					guilds: guilds
+					guilds
 				};
 				event.locals.discordApiClient = discordApi;
 			} catch (e) {
@@ -322,18 +321,14 @@ const handleTenancyAuthorization: Handle = async ({ event, resolve }) => {
 				// Redirect to unauthorized or some other page
 				return error(403, 'You do not have access to this tenant', event);
 			}
+
 			const permissionLevel = await tenantAuthorizationService.authorize(
 				tenantContext.tenant,
 				event.locals.session.discordUserId,
 				userGuildInfo.roles
 			);
 
-			logger.trace(
-				{
-					permissionLevel
-				},
-				'Determined user permission level for tenant'
-			);
+			logger.trace({ permissionLevel }, 'Determined user permission level for tenant');
 
 			if (permissionLevel === undefined) {
 				logger.trace(

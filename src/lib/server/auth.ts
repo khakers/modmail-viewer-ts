@@ -4,18 +4,14 @@ import { encodeBase64url } from '@oslojs/encoding';
 import { db } from '$lib/server/db';
 import * as table from '$lib/server/db/schema';
 import { Discord } from 'arctic';
-import { env } from '$env/dynamic/private';
+import { DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, OAUTH_REDIRECT_URI } from '$app/env/private';
 import { logger } from '$lib/logger';
 import { addDays, isPast, subDays } from 'date-fns';
 import { sha256HashString } from './hash';
 import { discordConfig } from './discord-config';
 
 // TODO verify these environment variables are set at start
-export const discord = new Discord(
-	env.DISCORD_CLIENT_ID,
-	env.DISCORD_CLIENT_SECRET,
-	env.OAUTH_REDIRECT_URI
-);
+export const discord = new Discord(DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, OAUTH_REDIRECT_URI);
 
 export const sessionCookieName = 'auth-session';
 
@@ -30,7 +26,7 @@ export async function updateAccessToken(discordID: string, accessToken: string, 
 	// Update the access token for the user in the session table
 	const result = await db
 		.update(table.user)
-		.set({ accessToken: accessToken, accessTokenExpiresAt: expiresAt })
+		.set({ accessToken, accessTokenExpiresAt: expiresAt })
 		.where(eq(table.session.discordUserId, discordID));
 
 	if (result.changes === 0) {
