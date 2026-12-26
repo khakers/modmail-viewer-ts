@@ -27,5 +27,5 @@
 			</form>
 		{/each}
 	</div>
-	<a class="underline" href={resolve('/_dev/discord')}>Open mock controls</a>
+	<a class="underline" href={resolve('_dev/discord')}>Open mock controls</a>
 </main>

@@ -14,7 +14,8 @@
 			Changes apply to the next server-side Discord request. Mock bearer tokens are
 			local-only.
 		</p>
-		<a class="text-sm underline" href={resolve('/_dev/tenants')}>Open tenant diagnostics</a>
+
+		<a class="text-sm underline" href={resolve('_dev/tenants')}>Open tenant diagnostics</a>
 	</div>
 
 	<form method="POST" action="?/reset">
@@ -33,7 +34,7 @@
 						</div>
 						<a
 							class="rounded border px-3 py-2"
-							href={resolve(`/_dev/discord/login?user=${user.id}`)}>Log in</a
+							href={resolve(`_dev/discord/login?user=${user.id}`)}>Log in</a
 						>
 					</div>
 					<form class="space-y-2" method="POST" action="?/setUser">
