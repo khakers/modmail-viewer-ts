@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { resolve, resolveRoute } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import type { PageData } from './$types';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import { m } from '$lib/paraglide/messages';

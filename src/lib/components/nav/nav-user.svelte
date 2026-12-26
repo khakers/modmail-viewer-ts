@@ -66,7 +66,7 @@
 				<DropdownMenu.Group>
 					<DropdownMenu.Item>
 						<a
-							href={resolve('/user')}
+							href={resolve('user')}
 							referrerpolicy="strict-origin"
 							target="_blank"
 							class="flex flex-1"
