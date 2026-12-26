@@ -22,7 +22,7 @@
 	const previousPageUrl = $derived(urlForPage(previousPage, page.url));
 </script>
 
-<div class="flex justify-center paginator">
+<div class="paginator flex justify-center">
 	<div class="bg-primary-foreground flex items-center rounded-md">
 		<Button variant="link" disabled={index === 1} href={previousPageUrl}>
 			<ChevronLeft />

@@ -4,7 +4,7 @@
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { clearSearchParams } from '$lib/searchParamUtils';
 	import { intlFormat, isAfter, isSameDay, subMinutes } from 'date-fns';
-	
+
 	// thread isn't undefined in the load function but sveltekit is convinced it is now for some reason
 	const { thread }: { thread: ModmailThread } = $props();
 

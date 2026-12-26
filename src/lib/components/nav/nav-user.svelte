@@ -72,7 +72,7 @@
 							class="flex flex-1"
 						>
 							<span
-								class="relative flex cursor-pointer select-none items-center gap-2 outline-hidden transition-colors data-disabled:pointer-events-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
+								class="data-highlighted:bg-accent data-highlighted:text-accent-foreground relative flex cursor-pointer items-center gap-2 outline-hidden transition-colors select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
 							>
 								<Settings />
 								{m.this_cuddly_kitten_wish()}
@@ -91,7 +91,7 @@
 							class="flex flex-1"
 						>
 							<span
-								class="relative flex cursor-pointer select-none items-center gap-2 outline-hidden transition-colors data-disabled:pointer-events-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
+								class="data-highlighted:bg-accent data-highlighted:text-accent-foreground relative flex cursor-pointer items-center gap-2 outline-hidden transition-colors select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
 							>
 								<Code />
 								{m.calm_glad_tuna_explore()}
@@ -104,7 +104,7 @@
 					<form method="POST" action="/?/logout" use:enhance class="flex flex-1">
 						<button class="flex flex-1">
 							<span
-								class="relative flex cursor-pointer select-none items-center gap-2 outline-hidden transition-colors data-disabled:pointer-events-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
+								class="data-highlighted:bg-accent data-highlighted:text-accent-foreground relative flex cursor-pointer items-center gap-2 outline-hidden transition-colors select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
 							>
 								<LogOut />
 								{m.patient_suave_gibbon_shine()}

@@ -1,4 +1,4 @@
-import type { PermissionLevel } from "../modmail/permissions";
+import type { PermissionLevel } from '../modmail/permissions';
 
 export interface TenantRecord {
 	id: string;
@@ -28,5 +28,4 @@ export interface TenantRef {
 	slug: string;
 }
 
-export type TenantPermissionLevel = Exclude<PermissionLevel, "REGULAR" | "ANYONE">
-	| undefined;
+export type TenantPermissionLevel = Exclude<PermissionLevel, 'REGULAR' | 'ANYONE'> | undefined;

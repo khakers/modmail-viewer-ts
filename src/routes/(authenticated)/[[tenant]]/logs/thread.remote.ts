@@ -147,7 +147,6 @@ export const getThreads = query(paramsSchema, async (params) => {
 	}
 });
 
-
 export const getThreadsForUser = query(z.string(), async (userId) => {
 	const { req, tenant, repository } = guard();
 	// get all threads where recipient.id or creator.id matches the userId, sorted by created_at desc

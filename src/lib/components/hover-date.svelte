@@ -6,9 +6,9 @@
 	let { date }: { date: Date } = $props();
 
 	const formatter = new Intl.DateTimeFormat(getLocale(), {
-					dateStyle: 'full',
-					timeStyle: 'short'
-				})
+		dateStyle: 'full',
+		timeStyle: 'short'
+	});
 </script>
 
 <span>

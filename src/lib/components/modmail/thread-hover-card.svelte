@@ -5,7 +5,10 @@
 	import UserAvatar from '$lib/components/user-avatar.svelte';
 	import type { Snippet } from 'svelte';
 
-	let { children, thread }: { children: Snippet; thread: ModmailThread & { message_count?: number } } = $props();
+	let {
+		children,
+		thread
+	}: { children: Snippet; thread: ModmailThread & { message_count?: number } } = $props();
 </script>
 
 <HoverCard.Root>

@@ -6,7 +6,7 @@
 	import { onNavigate } from '$app/navigation';
 
 	let { data, children }: LayoutProps = $props();
-	
+
 	$inspect(data);
 	const avatar = $derived(
 		data.user && data.user.avatar !== undefined

@@ -28,9 +28,7 @@ export function createTenantProvider(): TenantProvider {
 	}
 
 	if (configuredUnsupportedCatalogs.length > 0) {
-		throw new Error(
-			`Tenant catalog is not implemented: ${configuredUnsupportedCatalogs[0]}`
-		);
+		throw new Error(`Tenant catalog is not implemented: ${configuredUnsupportedCatalogs[0]}`);
 	}
 
 	const catalog = env.TENANT_JSON
@@ -41,10 +39,7 @@ export function createTenantProvider(): TenantProvider {
 				botId: env.BOT_ID
 			});
 
-	return new DefaultTenantProvider(
-		catalog,
-		new MongoTenantConnectionManager()
-	);
+	return new DefaultTenantProvider(catalog, new MongoTenantConnectionManager());
 }
 
 let instance: TenantProvider | undefined;

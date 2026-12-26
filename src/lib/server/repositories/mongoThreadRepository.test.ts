@@ -25,11 +25,13 @@ function thread(id: string, overrides: Partial<ThreadRecord> = {}): ThreadRecord
 	};
 }
 
-function repositoryFor(options: {
-	countResult?: number;
-	findResults?: Partial<ThreadRecord>[];
-	findOneResult?: ThreadRecord | null;
-} = {}) {
+function repositoryFor(
+	options: {
+		countResult?: number;
+		findResults?: Partial<ThreadRecord>[];
+		findOneResult?: ThreadRecord | null;
+	} = {}
+) {
 	const cursor = {
 		sort: vi.fn(),
 		skip: vi.fn(),

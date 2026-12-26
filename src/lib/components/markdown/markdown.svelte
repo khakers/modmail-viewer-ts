@@ -102,7 +102,7 @@
 {/snippet}
 
 <svelte:boundary>
-	<div class="whitespace-break-spaces text-pretty">
+	<div class="text-pretty whitespace-break-spaces">
 		<!-- eslint-disable-next-line svelte/require-each-key -->
 		{#each ast as e}
 			{@const Element = getElement(e.type)}

@@ -44,7 +44,11 @@ describe('shared thread access', () => {
 			)
 		).toBeUndefined();
 		expect(
-			getSharedThreadAccessError({ ...settings, expiresAt: new Date(now.getTime()) }, true, now)
+			getSharedThreadAccessError(
+				{ ...settings, expiresAt: new Date(now.getTime()) },
+				true,
+				now
+			)
 		).toEqual({
 			status: 404,
 			message: 'not found'

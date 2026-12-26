@@ -1,4 +1,4 @@
-import z from "zod/v3";
+import z from 'zod/v3';
 
 // TODO migrate to zod v4 when possible
 // BLOCKED by zod-search-params not supporting v4 yet

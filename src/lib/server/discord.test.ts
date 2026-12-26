@@ -1,9 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-async function loadDiscordModule(options: {
-	mockEnabled: boolean;
-	cacheTtl?: string | number;
-}) {
+async function loadDiscordModule(options: { mockEnabled: boolean; cacheTtl?: string | number }) {
 	vi.resetModules();
 	vi.doMock('$lib/server/discord-config', () => ({
 		discordConfig: {

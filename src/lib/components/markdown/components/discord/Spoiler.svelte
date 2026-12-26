@@ -8,7 +8,7 @@
 
 <span
 	aria-hidden={hidden}
-	class="group aria-hidden:cursor-pointer cursor-text aria-hidden:select-none aria-hidden:bg-primary/80 aria-hidden:hover:bg-primary bg-muted rounded-md"
+	class="group aria-hidden:bg-primary/80 aria-hidden:hover:bg-primary bg-muted cursor-text rounded-md aria-hidden:cursor-pointer aria-hidden:select-none"
 	onclick={() => (hidden = false)}
 	role="button"
 >

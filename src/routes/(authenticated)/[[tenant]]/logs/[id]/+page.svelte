@@ -10,9 +10,7 @@
 	import { m } from '$lib/paraglide/messages';
 	import { getLocale } from '$lib/paraglide/runtime';
 	import { clearSearchParams } from '$lib/searchParamUtils';
-	import {
-		CheckIcon,
-		CircleXIcon	} from '@lucide/svelte';
+	import { CheckIcon, CircleXIcon } from '@lucide/svelte';
 	import Inspect from 'svelte-inspect-value';
 	import type { PageData } from './$types';
 	import ThreadShareForm from './thread-share-form.svelte';
@@ -108,9 +106,7 @@
 				</h1>
 				<span class=" ms-8">
 					<!-- <ShareForm shareForm={data.shareForm} />  -->
-					<ThreadShareForm
-						threadId={thread._id}
-					/>
+					<ThreadShareForm threadId={thread._id} />
 				</span>
 				<span class=" ms-8">
 					<ThreadShareModal
@@ -155,7 +151,7 @@
 			</div>
 		</div>
 		<h2 class="text-xl font-semibold">Thread Messages</h2>
-		<ThreadMessages {thread}/>
+		<ThreadMessages {thread} />
 		{#if thread.close_message !== undefined && thread.close_message !== null}
 			<div class="bg-card gap-y-4 rounded-sm border border-s-8 border-s-red-600 px-4 py-1">
 				<h3 class=" text-xl">{m.born_dry_hare_burn()}</h3>
@@ -177,10 +173,10 @@
 		{/if}
 	{/await}
 	{#snippet pending()}
-	<div class="flex flex-row items-center gap-4 py-8">
-		<Spinner />
-		<p>{m.dull_giant_leopard_grow()}</p>
-	</div>
+		<div class="flex flex-row items-center gap-4 py-8">
+			<Spinner />
+			<p>{m.dull_giant_leopard_grow()}</p>
+		</div>
 	{/snippet}
 	{#snippet failed(error, reset)}
 		<button onclick={reset}>oops! try again</button>

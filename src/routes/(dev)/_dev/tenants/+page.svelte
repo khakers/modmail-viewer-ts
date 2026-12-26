@@ -128,9 +128,9 @@
 								{#if config.permissionConfig}
 									<dl class="grid gap-2 md:grid-cols-2">
 										{#each Object.entries(config.permissionConfig) as [level, ids] (level)}
-											<div class="rounded bg-muted/40 p-3">
+											<div class="bg-muted/40 rounded p-3">
 												<dt class="font-medium">{level}</dt>
-												<dd class="break-words text-sm">
+												<dd class="text-sm break-words">
 													{ids.length ? ids.join(', ') : '(none)'}
 												</dd>
 											</div>
@@ -146,9 +146,9 @@
 					{:else if tenant.permissionConfig}
 						<dl class="grid gap-2 md:grid-cols-2">
 							{#each Object.entries(tenant.permissionConfig) as [level, ids] (level)}
-								<div class="rounded bg-muted/40 p-3">
+								<div class="bg-muted/40 rounded p-3">
 									<dt class="font-medium">{level}</dt>
-									<dd class="break-words text-sm">
+									<dd class="text-sm break-words">
 										{ids.length ? ids.join(', ') : '(none)'}
 									</dd>
 								</div>

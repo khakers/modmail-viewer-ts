@@ -83,7 +83,7 @@ export const shareThread = form(
 		showSystemMessages: formBoolean,
 		expiresAt: isoDateStringToDate
 			.refine(
-				(date) => (date === null || date === undefined) || isAfter(date, new Date()),
+				(date) => date === null || date === undefined || isAfter(date, new Date()),
 				'Expiration must be in the future'
 			)
 			.optional()
@@ -125,10 +125,7 @@ export const shareThread = form(
 			}
 		}
 
-		const thread = await threadRepository.findById(
-			req.locals.tenantContext.tenant,
-			data.id
-		);
+		const thread = await threadRepository.findById(req.locals.tenantContext.tenant, data.id);
 		if (!thread) {
 			logger.error(
 				{ threadId: data.id, tenantId: req.locals.tenantContext.tenant.id },
@@ -158,41 +155,40 @@ export const shareThread = form(
 	}
 );
 
-export const disableThreadShare = command(z.object({ id: z.uuidv4(), enabled: z.boolean() }), async (data) => {
-	logger.trace({ data }, 'disableThreadShare called');
-	const req = getRequestEvent();
-	const tenantContext = req.locals.tenantContext;
-	if (!tenantContext) {
-		logger.error('Tenant parameter is missing');
-		error(401, 'No tenant found', req);
-	}
+export const disableThreadShare = command(
+	z.object({ id: z.uuidv4(), enabled: z.boolean() }),
+	async (data) => {
+		logger.trace({ data }, 'disableThreadShare called');
+		const req = getRequestEvent();
+		const tenantContext = req.locals.tenantContext;
+		if (!tenantContext) {
+			logger.error('Tenant parameter is missing');
+			error(401, 'No tenant found', req);
+		}
 
-	const tenantId = tenantContext.tenant.id;
-	const shareFilter = and(
-		eq(sharedThreads.id, data.id),
-		eq(sharedThreads.tenantId, tenantId)
-	);
-	const thread = await db
-		.select()
-		.from(sharedThreads)
-		.where(shareFilter)
-		.limit(1);
-	if (thread.length === 0) {
-		logger.error({ id: data.id }, "disableThreadShare could not find share in database")
-		error(404, 'Share not found');
-	}
-	// The creator of a thread can always disable it, otherwise we do a permission check
-	if (thread[0].creatorDiscordUserId !== req.locals.user.discordUserId) {
-		await permissionGuard('MODERATOR');
-	}
-	const res = await db
-		.update(sharedThreads)
-		.set({ enabled: data.enabled })
-		.where(shareFilter);
-	if (res.changes === 0) {
-		logger.error({ res, id: data.id }, "disableThreadShare update returned 0 changes")
-		error(404, 'Share not found');
-	}
+		const tenantId = tenantContext.tenant.id;
+		const shareFilter = and(
+			eq(sharedThreads.id, data.id),
+			eq(sharedThreads.tenantId, tenantId)
+		);
+		const thread = await db.select().from(sharedThreads).where(shareFilter).limit(1);
+		if (thread.length === 0) {
+			logger.error({ id: data.id }, 'disableThreadShare could not find share in database');
+			error(404, 'Share not found');
+		}
+		// The creator of a thread can always disable it, otherwise we do a permission check
+		if (thread[0].creatorDiscordUserId !== req.locals.user.discordUserId) {
+			await permissionGuard('MODERATOR');
+		}
+		const res = await db
+			.update(sharedThreads)
+			.set({ enabled: data.enabled })
+			.where(shareFilter);
+		if (res.changes === 0) {
+			logger.error({ res, id: data.id }, 'disableThreadShare update returned 0 changes');
+			error(404, 'Share not found');
+		}
 
-	getThreadShares(thread[0].threadId).refresh(); // prefetch updated shares
-});
+		getThreadShares(thread[0].threadId).refresh(); // prefetch updated shares
+	}
+);

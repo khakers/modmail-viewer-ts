@@ -15,7 +15,6 @@
 
 	const locale = getLocale();
 
-
 	const formatter = $derived.by(() => {
 		switch (node.format) {
 			// short time
@@ -63,7 +62,7 @@
 	});
 </script>
 
-<time class="rounded-md bg-accent px-1" datetime={date.toISOString()}>
+<time class="bg-accent rounded-md px-1" datetime={date.toISOString()}>
 	{formatter.format(date)}
 </time>
 

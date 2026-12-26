@@ -17,7 +17,9 @@ try {
 		logsPath
 	});
 
-	console.log(`Reset ${databaseName}: ${configCount} config document and ${logCount} log documents.`);
+	console.log(
+		`Reset ${databaseName}: ${configCount} config document and ${logCount} log documents.`
+	);
 } finally {
 	await client.close();
 }

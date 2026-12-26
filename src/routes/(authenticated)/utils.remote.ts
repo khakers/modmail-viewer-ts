@@ -1,7 +1,6 @@
-import { getRequestEvent, query } from "$app/server";
+import { getRequestEvent, query } from '$app/server';
 
 export const getDiscordUser = query(async () => {
-    const req = getRequestEvent();
-    return req.locals.user;
+	const req = getRequestEvent();
+	return req.locals.user;
 });
-

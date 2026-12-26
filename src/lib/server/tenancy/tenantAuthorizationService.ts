@@ -36,11 +36,7 @@ export class DefaultTenantAuthorizationService implements TenantAuthorizationSer
 			});
 		}
 
-		const level = getUserPermissionLevel(
-			permissionMap,
-			discordUserId,
-			[...discordRoles]
-		);
+		const level = getUserPermissionLevel(permissionMap, discordUserId, [...discordRoles]);
 
 		switch (level) {
 			case 'OWNER':

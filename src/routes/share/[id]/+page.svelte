@@ -14,9 +14,9 @@
 	import Inspect from 'svelte-inspect-value';
 	import type { PageData } from './$types';
 
-    let { data }: { data: PageData } = $props();
+	let { data }: { data: PageData } = $props();
 
-    function shouldShowMessageProfile(message: Message, previousMessage: Message | undefined) {
+	function shouldShowMessageProfile(message: Message, previousMessage: Message | undefined) {
 		// Show the profile if the message is the first message in the thread
 		// or if the message is from a different user than the previous message
 		// or if the message is from the same user but was sent more than 5 minutes after the previous message
@@ -36,7 +36,9 @@
 			author: {
 				...message.author,
 				// remove the size param from the avatar_url if it exists
-				avatar_url: message.author.avatar_url ? clearSearchParams(message.author.avatar_url) : undefined
+				avatar_url: message.author.avatar_url
+					? clearSearchParams(message.author.avatar_url)
+					: undefined
 			}
 		}))
 	);
@@ -47,8 +49,8 @@
 			timeStyle: 'short'
 		})
 	);
-
 </script>
+
 {#snippet user(user: User)}
 	<div class="m-2 flex flex-row items-center gap-2">
 		<UserAvatar {user} class="size-8" />
@@ -76,116 +78,114 @@
 {/snippet}
 <!-- TODO show when in development only -->
 <Inspect.Panel values={{ messages, thread: data.thread }} heading="Thread Messages" />
-<div class="p-4 overflow-auto">
-
-{#if data.thread}
-	<div>
-		<div class="flex">
-			<h1
-				class="w-fit font-mono text-2xl uppercase"
-				style={`view-transition-name: log-id-title-${data.thread._id};`}
-			>
-				{data.thread._id}
-			</h1>
-		</div>
-		{#if data.thread.title}
-			<h2 class="text-xl">{data.thread.title}</h2>
-		{/if}
-		{#if data.thread.open}
-			<Badge style={`view-transition-name: log-${data.thread._id}-badge;`}>
-				<CircleDot class="me-1 h-4" />{m.deft_wild_platypus_peel()}
-			</Badge>
-		{:else}
-			<Badge
-				variant="destructive"
-				style={`view-transition-name: log-${data.thread._id}-badge;`}
-			>
-				<CircleCheck class="me-1 h-4" />
-				{m.zippy_pretty_martin_radiate()}
-			</Badge>
-		{/if}
-		{#if data.thread.nfsw}
-			<Badge variant="destructive" class="ml-2">{m.sea_mellow_marmot_inspire()}</Badge>
-		{/if}
+<div class="overflow-auto p-4">
+	{#if data.thread}
 		<div>
-			<span>Created</span>
-			<time datetime={new Date(data.thread.created_at).toISOString()}>
-				{dateFormatter.format(new Date(data.thread.created_at))}
-			</time>
-		</div>
-		{#if data.thread.closed_at}
+			<div class="flex">
+				<h1
+					class="w-fit font-mono text-2xl uppercase"
+					style={`view-transition-name: log-id-title-${data.thread._id};`}
+				>
+					{data.thread._id}
+				</h1>
+			</div>
+			{#if data.thread.title}
+				<h2 class="text-xl">{data.thread.title}</h2>
+			{/if}
+			{#if data.thread.open}
+				<Badge style={`view-transition-name: log-${data.thread._id}-badge;`}>
+					<CircleDot class="me-1 h-4" />{m.deft_wild_platypus_peel()}
+				</Badge>
+			{:else}
+				<Badge
+					variant="destructive"
+					style={`view-transition-name: log-${data.thread._id}-badge;`}
+				>
+					<CircleCheck class="me-1 h-4" />
+					{m.zippy_pretty_martin_radiate()}
+				</Badge>
+			{/if}
+			{#if data.thread.nfsw}
+				<Badge variant="destructive" class="ml-2">{m.sea_mellow_marmot_inspire()}</Badge>
+			{/if}
 			<div>
-				<span>Closed</span>
-				<time datetime={new Date(data.thread.closed_at).toISOString()}>
-					{dateFormatter.format(new Date(data.thread.closed_at))}
+				<span>Created</span>
+				<time datetime={new Date(data.thread.created_at).toISOString()}>
+					{dateFormatter.format(new Date(data.thread.created_at))}
 				</time>
+			</div>
+			{#if data.thread.closed_at}
+				<div>
+					<span>Closed</span>
+					<time datetime={new Date(data.thread.closed_at).toISOString()}>
+						{dateFormatter.format(new Date(data.thread.closed_at))}
+					</time>
+				</div>
+			{/if}
+
+			<div class="flex gap-6">
+				<div class="flex flex-row items-center p-1 ps-0">
+					<h2>Creator:</h2>
+					{@render user(data.thread.creator)}
+				</div>
+				{#if data.thread.creator.id !== data.thread.recipient.id}
+					<div class="flex flex-row items-center p-1 ps-0">
+						<h2>Recipient:</h2>
+						{@render user(data.thread.recipient)}
+					</div>
+				{/if}
+			</div>
+		</div>
+		<h2 class="text-xl font-semibold">Thread Messages</h2>
+		<ol class="grid">
+			{#each messages as message, i (message.message_id)}
+				<!-- If the current message and previous message were sent on different days -->
+				<!-- Date divider -->
+				{#if i !== 0 && !isSameDay(messages[i - 1].timestamp, message.timestamp)}
+					<div
+						class="mt-6 mb-3 flex h-0 w-full items-center justify-center border-t-2 text-xs"
+					>
+						<span class="bg-background -m-1 rounded-sm px-2">
+							{intlFormat(
+								new Date(message.timestamp),
+								{
+									year: 'numeric',
+									month: 'short',
+									day: 'numeric'
+								},
+								{
+									locale: getLocale()
+								}
+							)}
+						</span>
+					</div>
+				{/if}
+				<li class="" id={message.message_id}>
+					<DiscordMessage
+						{message}
+						showUserProfile={shouldShowMessageProfile(message, messages[i - 1])}
+					/>
+				</li>
+			{/each}
+		</ol>
+		{#if data.thread.close_message !== undefined && data.thread.close_message !== null}
+			<div class="bg-card gap-y-4 rounded-sm border border-s-8 border-s-red-600 px-4 py-1">
+				<h3 class=" text-xl">{m.born_dry_hare_burn()}</h3>
+				<div class="pt-2">
+					<Markdown content={data.thread.close_message ?? ''} type="extended" />
+				</div>
+				<div class="text-muted-foreground mt-2 flex items-center gap-4">
+					{#if data.thread.closer}
+						<span class="inline-flex items-center gap-2 font-semibold">
+							<UserAvatar user={data.thread.closer as User} class="size-7" />
+							{data.thread.closer?.name}
+						</span>
+					{/if}
+					<time datetime={new Date(data.thread.closed_at as string).toISOString()}>
+						{dateFormatter.format(new Date(data.thread.closed_at as string))}
+					</time>
+				</div>
 			</div>
 		{/if}
-
-		<div class="flex gap-6">
-			<div class="flex flex-row items-center p-1 ps-0">
-				<h2>Creator:</h2>
-				{@render user(data.thread.creator)}
-			</div>
-			{#if data.thread.creator.id !== data.thread.recipient.id}
-				<div class="flex flex-row items-center p-1 ps-0">
-					<h2>Recipient:</h2>
-					{@render user(data.thread.recipient)}
-				</div>
-			{/if}
-		</div>
-	</div>
-	<h2 class="text-xl font-semibold">Thread Messages</h2>
-	<ol class="grid">
-		{#each messages as message, i (message.message_id)}
-			<!-- If the current message and previous message were sent on different days -->
-			<!-- Date divider -->
-			{#if i !== 0 && !isSameDay(messages[i - 1].timestamp, message.timestamp)}
-				<div
-					class="mt-6 mb-3 flex h-0 w-full items-center justify-center border-t-2 text-xs"
-				>
-					<span class="bg-background -m-1 rounded-sm px-2">
-						{intlFormat(
-							new Date(message.timestamp),
-							{
-								year: 'numeric',
-								month: 'short',
-								day: 'numeric'
-							},
-							{
-								locale: getLocale()
-							}
-						)}
-					</span>
-				</div>
-			{/if}
-			<li class="" id={message.message_id}>
-				<DiscordMessage
-					{message}
-					showUserProfile={shouldShowMessageProfile(message, messages[i - 1])}
-				/>
-			</li>
-		{/each}
-	</ol>
-	{#if data.thread.close_message !== undefined && data.thread.close_message !== null}
-		<div class="bg-card gap-y-4 rounded-sm border border-s-8 border-s-red-600 px-4 py-1">
-			<h3 class=" text-xl">{m.born_dry_hare_burn()}</h3>
-			<div class="pt-2">
-				<Markdown content={data.thread.close_message ?? ''} type="extended" />
-			</div>
-			<div class="text-muted-foreground mt-2 flex items-center gap-4">
-				{#if data.thread.closer}
-					<span class="inline-flex items-center gap-2 font-semibold">
-						<UserAvatar user={data.thread.closer as User} class="size-7" />
-						{data.thread.closer?.name}
-					</span>
-				{/if}
-				<time datetime={new Date(data.thread.closed_at as string).toISOString()}>
-					{dateFormatter.format(new Date(data.thread.closed_at as string))}
-				</time>
-			</div>
-		</div>
 	{/if}
-{/if}
-
 </div>

@@ -6,12 +6,13 @@ bun.lock
 bun.lockb
 
 # Inlang / Paraglide
-project.inlang
+project.inlang/
 src/lib/paraglide
+messages/
 
 # Drizzle generated files
-drizzle
+drizzle/
 
 # Test generated files
 .dev/*
-test/*.json
+test/**/*.json
