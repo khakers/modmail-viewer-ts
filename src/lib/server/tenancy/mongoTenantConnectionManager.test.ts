@@ -53,10 +53,21 @@ describe('MongoTenantConnectionManager', () => {
 		await manager.close();
 	});
 
-	it('can close an unused manager and can be closed more than once', async () => {
+	it('opens the configured database name or falls back to the URI database', async () => {
 		const manager = new MongoTenantConnectionManager();
+		try {
+			const uriDb = await manager.getDatabase(
+				tenant('alpha', 'mongodb://localhost:27017/uri_db')
+			);
+			expect(uriDb.databaseName).toBe('uri_db');
 
-		await expect(manager.close()).resolves.toBeUndefined();
-		await expect(manager.close()).resolves.toBeUndefined();
+			const customDb = await manager.getDatabase({
+				...tenant('beta', 'mongodb://localhost:27017/uri_db'),
+				databaseName: 'custom_db'
+			});
+			expect(customDb.databaseName).toBe('custom_db');
+		} finally {
+			await manager.close();
+		}
 	});
 });

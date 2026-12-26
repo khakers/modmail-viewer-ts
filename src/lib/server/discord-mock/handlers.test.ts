@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Discord } from 'arctic';
-import { discordMockServer, discordMockState } from '../../../../test/support/discord-mock-server';
+import { discordMockState } from '../../../../test/support/discord-mock-server';
 
 const token = 'Bearer mock-access-token:9000000000000102';
 
@@ -50,10 +50,12 @@ describe('Discord mock handlers', () => {
 	});
 
 	it('intercepts token revocation for invalid or synthetic tokens', async () => {
-		const discord = new Discord('mock-client', 'mock-secret', null);
+		const discord = new Discord(
+			'mock-client',
+			'mock-secret',
+			'http://localhost:5173/auth/login/discord/callback'
+		);
 
 		await expect(discord.revokeToken('invalid-token')).resolves.toBeUndefined();
 	});
-
-	void discordMockServer;
 });

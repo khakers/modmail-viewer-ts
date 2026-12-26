@@ -1,7 +1,8 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { logger } from '$lib/logger';
 import { JsonTenantCatalog } from './sources/jsonTenantCatalog';
 import { SingleTenantCatalog } from './sources/singleTenantCatalog';
 
@@ -15,15 +16,20 @@ const baseTenant = {
 
 const temporaryDirectories: string[] = [];
 
-function catalogFromJson(value: unknown) {
+function catalogFromRaw(contents: string) {
 	const directory = mkdtempSync(join(tmpdir(), 'modmail-tenant-'));
 	temporaryDirectories.push(directory);
 	const path = join(directory, 'tenants.json');
-	writeFileSync(path, JSON.stringify(value));
+	writeFileSync(path, contents);
 	return JsonTenantCatalog.fromFile(path);
 }
 
+function catalogFromJson(value: unknown) {
+	return catalogFromRaw(JSON.stringify(value));
+}
+
 afterEach(() => {
+	vi.restoreAllMocks();
 	for (const directory of temporaryDirectories.splice(0)) {
 		rmSync(directory, { recursive: true, force: true });
 	}
@@ -77,6 +83,42 @@ describe('JsonTenantCatalog', () => {
 		expect(() =>
 			catalogFromJson([{ ...baseTenant, bot_id: undefined, botId: undefined }])
 		).toThrow('missing required connection or identity fields');
+		expect(() => catalogFromRaw('{ invalid json')).toThrow();
+		expect(() => catalogFromRaw('{"id":"tenant-1"}')).toThrow();
+	});
+
+	it('does not log MongoDB connection credentials when loading from file', () => {
+		const traceSpy = vi.spyOn(logger, 'trace');
+
+		catalogFromJson([
+			{
+				...baseTenant,
+				connection_uri: 'mongodb://secret-user:secret-pass@db.example/alpha'
+			},
+			{
+				id: 'tenant-2',
+				slug: 'beta',
+				connectionUri: 'mongodb://secret-user:secret-pass@db.example/beta',
+				guild_id: 'guild-2',
+				bot_id: 'bot-2'
+			}
+		]);
+
+		expect(JSON.stringify(traceSpy.mock.calls)).not.toContain('secret-pass');
+	});
+
+	it('rejects empty IDs, empty slugs, and empty conflicting alias fields', () => {
+		expect(() => catalogFromJson([{ ...baseTenant, id: '' }])).toThrow();
+		expect(() => catalogFromJson([{ ...baseTenant, slug: '' }])).toThrow();
+		expect(() =>
+			catalogFromJson([
+				{
+					...baseTenant,
+					thread_collection_name: 'custom',
+					threadCollectionName: ''
+				}
+			])
+		).toThrow();
 	});
 });
 

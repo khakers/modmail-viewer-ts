@@ -1,5 +1,4 @@
-import type { Filter } from 'mongodb';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ModmailThread } from '$lib/modmail';
 import { MongoThreadRepository } from './mongoThreadRepository';
 import type { TenantProvider } from '../tenancy/tenantProvider';
@@ -26,160 +25,141 @@ function thread(id: string, overrides: Partial<ThreadRecord> = {}): ThreadRecord
 	};
 }
 
-class MemoryCursor<T extends Record<string, unknown>> {
-	constructor(private values: T[]) {}
-
-	sort(sort: Record<string, 1 | -1>) {
-		if (sort.created_at) {
-			this.values.sort(
-				(first, second) =>
-					String(first.created_at).localeCompare(String(second.created_at)) *
-					sort.created_at
-			);
-		}
-		return this;
-	}
-
-	skip(amount: number) {
-		this.values = this.values.slice(amount);
-		return this;
-	}
-
-	limit(amount: number) {
-		this.values = this.values.slice(0, amount);
-		return this;
-	}
-
-	project(projection: Record<string, 0 | 1>) {
-		this.values = this.values.map((value) => {
-			const projected: Record<string, unknown> = {};
-			for (const key of Object.keys(projection)) {
-				if (projection[key] === 1 && key in value) projected[key] = value[key];
-			}
-			return projected as T;
-		});
-		return this;
-	}
-
-	async toArray() {
-		return this.values;
-	}
-}
-
-class MemoryCollection {
-	readonly requestedFilters: Filter<ModmailThread>[] = [];
-
-	constructor(private readonly values: ThreadRecord[]) {}
-
-	private matching(filter: Filter<ModmailThread>) {
-		if ('$or' in filter && Array.isArray(filter.$or)) {
-			return this.values.filter((value) =>
-				filter.$or?.some((condition) => {
-					const key = Object.keys(condition)[0];
-					const expected = condition[key as keyof typeof condition];
-					const actual = key === 'recipient.id' ? value.recipient.id : value.creator.id;
-					return actual === expected;
-				})
-			);
-		}
-
-		if ('open' in filter) {
-			return this.values.filter((value) => value.open === filter.open);
-		}
-
-		return [...this.values];
-	}
-
-	async countDocuments(filter: Filter<ModmailThread>) {
-		this.requestedFilters.push(filter);
-		return this.matching(filter).length;
-	}
-
-	find(filter: Filter<ModmailThread>) {
-		this.requestedFilters.push(filter);
-		return new MemoryCursor(this.matching(filter) as Record<string, unknown>[]);
-	}
-
-	async findOne(filter: Filter<ModmailThread>) {
-		return this.values.find((value) => value._id === filter._id) ?? null;
-	}
-}
-
-function repositoryFor(values: ThreadRecord[]) {
-	const collection = new MemoryCollection(values);
-	let requestedCollection = '';
-	const database = {
-		collection: async (name: string) => {
-			requestedCollection = name;
-			return collection;
-		}
+function repositoryFor(options: {
+	countResult?: number;
+	findResults?: Partial<ThreadRecord>[];
+	findOneResult?: ThreadRecord | null;
+} = {}) {
+	const cursor = {
+		sort: vi.fn(),
+		skip: vi.fn(),
+		limit: vi.fn(),
+		project: vi.fn(),
+		toArray: vi.fn().mockResolvedValue(options.findResults ?? [])
 	};
+	cursor.sort.mockReturnValue(cursor);
+	cursor.skip.mockReturnValue(cursor);
+	cursor.limit.mockReturnValue(cursor);
+	cursor.project.mockReturnValue(cursor);
+
+	const collection = {
+		countDocuments: vi.fn().mockResolvedValue(options.countResult ?? 0),
+		find: vi.fn().mockReturnValue(cursor),
+		findOne: vi.fn().mockResolvedValue(options.findOneResult ?? null)
+	};
+
+	const database = {
+		collection: vi.fn().mockReturnValue(collection)
+	};
+
 	const provider = {
-		getDatabase: async () => database
+		getDatabase: vi.fn().mockResolvedValue(database)
 	} as unknown as TenantProvider;
 
 	return {
 		repository: new MongoThreadRepository(provider),
+		database,
 		collection,
-		requestedCollection: () => requestedCollection
+		cursor
 	};
 }
 
 describe('MongoThreadRepository', () => {
-	it('lists filtered threads with count and pagination', async () => {
-		const setup = repositoryFor([thread('1', { open: false }), thread('2'), thread('3')]);
+	it('lists filtered threads with expected query, sort, pagination, and count', async () => {
+		const matched = [thread('2')];
+		const setup = repositoryFor({ countResult: 5, findResults: matched });
 
 		const result = await setup.repository.list(tenant, {
 			filter: { open: true },
 			page: 2,
-			pageSize: 1
+			pageSize: 2
 		});
 
-		expect(setup.requestedCollection()).toBe('custom-threads');
-		expect(result.threadCount).toBe(2);
-		expect(result.threads.map((value) => value._id)).toEqual(['2']);
-	});
-
-	it('returns a thread or null when finding by ID', async () => {
-		const setup = repositoryFor([thread('1')]);
-
-		expect((await setup.repository.findById(tenant, '1'))?._id).toBe('1');
-		expect(await setup.repository.findById(tenant, 'missing')).toBeNull();
-	});
-
-	it('finds a user’s threads and returns unique related users without the requested user', async () => {
-		const setup = repositoryFor([
-			thread('1', {
-				recipient: { id: 'target' } as ModmailThread['recipient'],
-				creator: { id: 'other-1' } as ModmailThread['creator']
-			}),
-			thread('2', {
-				recipient: { id: 'other-2' } as ModmailThread['recipient'],
-				creator: { id: 'target' } as ModmailThread['creator']
-			}),
-			thread('3', {
-				recipient: { id: 'target' } as ModmailThread['recipient'],
-				creator: { id: 'other-1' } as ModmailThread['creator']
-			})
-		]);
-
-		expect(
-			(await setup.repository.findForUser(tenant, 'target')).map((value) => value._id)
-		).toEqual(['3', '2', '1']);
-		expect(await setup.repository.findRelatedUsers(tenant, 'target')).toEqual([
-			'other-1',
-			'other-2'
-		]);
-	});
-
-	it('handles empty repositories and empty user IDs without inventing results', async () => {
-		const setup = repositoryFor([]);
-
-		expect(await setup.repository.list(tenant, { page: 1, pageSize: 20 })).toEqual({
-			threads: [],
-			threadCount: 0
+		expect(setup.database.collection).toHaveBeenCalledWith('custom-threads');
+		expect(setup.collection.countDocuments).toHaveBeenCalledWith({ open: true });
+		expect(setup.collection.find).toHaveBeenCalledWith({ open: true });
+		expect(setup.cursor.sort).toHaveBeenCalledWith({
+			created_at: -1,
+			'messages.timestamp': -1,
+			closed_at: -1
 		});
-		expect(await setup.repository.findForUser(tenant, '')).toEqual([]);
-		expect(await setup.repository.findRelatedUsers(tenant, '')).toEqual([]);
+		expect(setup.cursor.skip).toHaveBeenCalledWith(2);
+		expect(setup.cursor.limit).toHaveBeenCalledWith(2);
+		expect(result).toEqual({ threads: matched, threadCount: 5 });
+	});
+
+	it('falls back to the logs collection and an empty filter when omitted', async () => {
+		const setup = repositoryFor({ countResult: 0, findResults: [] });
+
+		const result = await setup.repository.list(
+			{ ...tenant, threadCollectionName: '' },
+			{ page: 1, pageSize: 20 }
+		);
+
+		expect(setup.database.collection).toHaveBeenCalledWith('logs');
+		expect(setup.collection.countDocuments).toHaveBeenCalledWith({});
+		expect(setup.collection.find).toHaveBeenCalledWith({});
+		expect(setup.cursor.skip).toHaveBeenCalledWith(0);
+		expect(setup.cursor.limit).toHaveBeenCalledWith(20);
+		expect(result).toEqual({ threads: [], threadCount: 0 });
+	});
+
+	it('finds a thread by ID or returns null', async () => {
+		const existing = thread('1');
+		const foundSetup = repositoryFor({ findOneResult: existing });
+		expect(await foundSetup.repository.findById(tenant, '1')).toBe(existing);
+		expect(foundSetup.collection.findOne).toHaveBeenCalledWith({ _id: '1' });
+
+		const missingSetup = repositoryFor({ findOneResult: null });
+		expect(await missingSetup.repository.findById(tenant, 'missing')).toBeNull();
+		expect(missingSetup.collection.findOne).toHaveBeenCalledWith({ _id: 'missing' });
+	});
+
+	it('finds threads for a user with expected $or filter and descending sort', async () => {
+		const matched = [thread('3'), thread('2')];
+		const setup = repositoryFor({ findResults: matched });
+
+		const result = await setup.repository.findForUser(tenant, 'target');
+
+		expect(setup.collection.find).toHaveBeenCalledWith({
+			$or: [{ 'recipient.id': 'target' }, { 'creator.id': 'target' }]
+		});
+		expect(setup.cursor.sort).toHaveBeenCalledWith({ created_at: -1 });
+		expect(result).toBe(matched);
+	});
+
+	it('projects, deduplicates, and excludes the target user in findRelatedUsers', async () => {
+		const setup = repositoryFor({
+			findResults: [
+				{
+					recipient: { id: 'target' } as ModmailThread['recipient'],
+					creator: { id: 'other-1' } as ModmailThread['creator']
+				},
+				{
+					recipient: { id: 'other-2' } as ModmailThread['recipient'],
+					creator: { id: 'target' } as ModmailThread['creator']
+				},
+				{
+					recipient: { id: 'target' } as ModmailThread['recipient'],
+					creator: { id: 'other-1' } as ModmailThread['creator']
+				},
+				{
+					recipient: undefined,
+					creator: { id: 'other-3' } as ModmailThread['creator']
+				},
+				{
+					recipient: { id: 'other-4' } as ModmailThread['recipient'],
+					creator: undefined
+				}
+			]
+		});
+
+		const result = await setup.repository.findRelatedUsers(tenant, 'target');
+
+		expect(setup.collection.find).toHaveBeenCalledWith({
+			$or: [{ 'recipient.id': 'target' }, { 'creator.id': 'target' }]
+		});
+		expect(setup.cursor.project).toHaveBeenCalledWith({ recipient: 1, creator: 1 });
+		expect(result).toEqual(['other-1', 'other-2', 'other-3', 'other-4']);
 	});
 });

@@ -69,22 +69,6 @@ describe('auth', () => {
 	});
 
 	describe('user operations', () => {
-		it('should insert and fetch a user', async () => {
-			// Use drizzle insert
-			client
-				.insert(user)
-				.values({
-					uid: 'real-uid',
-					refreshToken: 'refresh',
-					accessToken: 'access',
-					accessTokenExpiresAt: new Date(now.getTime() + 1000)
-				})
-				.run();
-			const rows = client.select().from(user).where(eq(user.uid, 'real-uid')).all();
-			expect(rows[0].uid).toBe('real-uid');
-			expect(rows[0].refreshToken).toBe('refresh');
-		});
-
 		it('returns the refresh token for an existing user and undefined for an unknown user', async () => {
 			client
 				.insert(user)

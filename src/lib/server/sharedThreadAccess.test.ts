@@ -30,6 +30,27 @@ describe('shared thread access', () => {
 		});
 	});
 
+	it('allows enabled, authenticated, and non-expired shares and enforces the exact expiry boundary', () => {
+		const now = new Date('2026-01-01T00:00:00.000Z');
+		expect(getSharedThreadAccessError(settings, true, now)).toBeUndefined();
+		expect(
+			getSharedThreadAccessError({ ...settings, requireAuthentication: false }, false, now)
+		).toBeUndefined();
+		expect(
+			getSharedThreadAccessError(
+				{ ...settings, expiresAt: new Date('2026-01-01T00:00:01.000Z') },
+				true,
+				now
+			)
+		).toBeUndefined();
+		expect(
+			getSharedThreadAccessError({ ...settings, expiresAt: new Date(now.getTime()) }, true, now)
+		).toEqual({
+			status: 404,
+			message: 'not found'
+		});
+	});
+
 	it('removes hidden messages and anonymizes anonymous authors without mutating the thread', () => {
 		const thread = {
 			messages: [
@@ -48,6 +69,32 @@ describe('shared thread access', () => {
 		]);
 		expect(redacted.messages[1]?.author.id).toBe('0');
 		expect(thread.messages).toHaveLength(4);
+	});
+
+	it('preserves internal, system, and anonymous author details when enabled', () => {
+		const thread = {
+			messages: [
+				message('thread_message'),
+				message('internal'),
+				message('system'),
+				message('anonymous')
+			]
+		} as ModmailThread;
+
+		const redacted = redactSharedThread(thread, {
+			showInternalMessages: true,
+			showSystemMessages: true,
+			showAnonymousSenderName: true
+		});
+
+		expect(redacted.messages.map((message) => message.type)).toEqual([
+			'thread_message',
+			'internal',
+			'system',
+			'anonymous'
+		]);
+		expect(redacted.messages[3]?.author.id).toBe('user');
+		expect(redacted.messages[3]?.author.name).toBe('user');
 	});
 });
 

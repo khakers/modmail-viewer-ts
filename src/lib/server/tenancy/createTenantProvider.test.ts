@@ -1,4 +1,17 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const temporaryDirectories: string[] = [];
+
+function writeTenantCatalog(value: unknown): string {
+	const directory = mkdtempSync(join(tmpdir(), 'modmail-provider-'));
+	temporaryDirectories.push(directory);
+	const path = join(directory, 'tenants.json');
+	writeFileSync(path, JSON.stringify(value));
+	return path;
+}
 
 async function loadCreateTenantProvider(options: {
 	building: boolean;
@@ -19,6 +32,9 @@ afterEach(() => {
 	vi.doUnmock('$app/environment');
 	vi.doUnmock('$env/dynamic/private');
 	vi.resetModules();
+	for (const directory of temporaryDirectories.splice(0)) {
+		rmSync(directory, { recursive: true, force: true });
+	}
 });
 
 describe('createTenantProvider build-time safety', () => {
@@ -70,5 +86,83 @@ describe('createTenantProvider build-time safety', () => {
 		});
 
 		await tenantProvider.close();
+	});
+
+	it('loads a JSON tenant catalog when TENANT_JSON is set', async () => {
+		const catalogPath = writeTenantCatalog([
+			{
+				id: 'tenant-json-1',
+				slug: 'acme',
+				connection_uri: 'mongodb://localhost:27017/acme',
+				guild_id: 'guild-acme',
+				bot_id: 'bot-acme'
+			}
+		]);
+
+		const { tenantProvider } = await loadCreateTenantProvider({
+			building: false,
+			env: {
+				TENANT_JSON: catalogPath
+			}
+		});
+
+		const tenants = await tenantProvider.list();
+		expect(tenants).toEqual([
+			{
+				id: 'tenant-json-1',
+				slug: 'acme',
+				connectionUri: 'mongodb://localhost:27017/acme',
+				guildId: 'guild-acme',
+				botId: 'bot-acme',
+				threadCollectionName: 'logs'
+			}
+		]);
+
+		await tenantProvider.close();
+	});
+
+	it.each([
+		'TENANT_POSTGRES_URI',
+		'TENANT_SQLITE_PATH',
+		'TENANT_MONGO_CATALOG_URI'
+	] as const)('rejects unimplemented catalog variable %s', async (variable) => {
+		const { createTenantProvider } = await loadCreateTenantProvider({
+			building: false,
+			env: {
+				[variable]: 'configured-value'
+			}
+		});
+
+		expect(() => createTenantProvider()).toThrow(
+			`Tenant catalog is not implemented: ${variable}`
+		);
+	});
+
+	it('rejects multiple configured tenant catalogs', async () => {
+		const { createTenantProvider: createWithJsonAndPostgres } = await loadCreateTenantProvider(
+			{
+				building: false,
+				env: {
+					TENANT_JSON: '/tmp/tenants.json',
+					TENANT_POSTGRES_URI: 'postgres://localhost/tenants'
+				}
+			}
+		);
+
+		expect(() => createWithJsonAndPostgres()).toThrow(
+			'Multiple tenant catalogs configured: TENANT_JSON, TENANT_POSTGRES_URI'
+		);
+
+		const { createTenantProvider: createWithTwoUnsupported } = await loadCreateTenantProvider({
+			building: false,
+			env: {
+				TENANT_POSTGRES_URI: 'postgres://localhost/tenants',
+				TENANT_SQLITE_PATH: '/tmp/tenants.db'
+			}
+		});
+
+		expect(() => createWithTwoUnsupported()).toThrow(
+			'Multiple tenant catalogs configured: TENANT_POSTGRES_URI, TENANT_SQLITE_PATH'
+		);
 	});
 });

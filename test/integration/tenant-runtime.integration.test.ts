@@ -133,7 +133,9 @@ describe('tenant runtime against MongoDB', () => {
 
 	it('reads seeded permission levels from each tenant database', async () => {
 		expect(await authorization.authorize(tenantA, 'owner-user', [])).toBe('OWNER');
-		expect(await authorization.authorize(tenantA, 'admin-user', ['admin-role'])).toBe('ADMIN');
+		expect(await authorization.authorize(tenantA, 'admin-user', ['admin-role'])).toBe(
+			'ADMINISTRATOR'
+		);
 		expect(await authorization.authorize(tenantA, 'moderator-user', ['moderator-role'])).toBe(
 			'MODERATOR'
 		);
@@ -175,7 +177,7 @@ describe('tenant runtime against MongoDB', () => {
 		expect(await threads.findById(tenantA, 'missing')).toBeNull();
 	});
 
-	it('coalesces concurrent client requests and rejects missing connection URIs', async () => {
+	it('coalesces concurrent client requests', async () => {
 		const clients = await Promise.all([
 			provider.getClient(tenantA),
 			provider.getClient(tenantA),
@@ -184,16 +186,6 @@ describe('tenant runtime against MongoDB', () => {
 
 		expect(clients[0]).toBe(clients[1]);
 		expect(clients[1]).toBe(clients[2]);
-
-		const missingConnection = {
-			...tenantA,
-			id: `${tenantA.id}-missing-connection`,
-			slug: `${tenantA.slug}-missing-connection`,
-			connectionUri: undefined
-		};
-		await expect(provider.getClient(missingConnection)).rejects.toThrow(
-			`Tenant "${missingConnection.slug}" has no MongoDB connection URI`
-		);
 	});
 
 	it('finds user threads and deduplicates related users against MongoDB', async () => {

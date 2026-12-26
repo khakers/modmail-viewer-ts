@@ -22,7 +22,7 @@ type PermissionMap = {
 };
 
 function providerFor(
-	permissionMap: PermissionMap,
+	permissionMap: PermissionMap | null,
 	options: { fail?: Error; delay?: number } = {}
 ): { provider: TenantProvider; databaseCalls: () => number } {
 	let databaseCalls = 0;
@@ -33,6 +33,7 @@ function providerFor(
 					await new Promise((resolve) => setTimeout(resolve, options.delay));
 				}
 				if (options.fail) throw options.fail;
+				if (permissionMap === null) return null;
 				return {
 					bot_id: Long.fromString('1'),
 					level_permissions: permissionMap
@@ -47,7 +48,7 @@ function providerFor(
 				databaseCalls += 1;
 				return database as never;
 			}
-		} as TenantProvider,
+		} as unknown as TenantProvider,
 		databaseCalls: () => databaseCalls
 	};
 }
@@ -69,13 +70,41 @@ describe('DefaultTenantAuthorizationService', () => {
 		);
 	});
 
-	it('maps application administrator permissions to ADMIN', async () => {
-		const { provider } = providerFor({ ADMINISTRATOR: ['admin-role'] });
+	it('caches permission lookups across sequential calls', async () => {
+		const { provider, databaseCalls } = providerFor({ SUPPORTER: ['supporter-role'] });
+		const service = new DefaultTenantAuthorizationService(provider);
+		const definition = tenant('sequential-cache');
+
+		expect(await service.authorize(definition, 'user', ['supporter-role'])).toBe('SUPPORTER');
+		expect(await service.authorize(definition, 'user', ['supporter-role'])).toBe('SUPPORTER');
+		expect(databaseCalls()).toBe(1);
+	});
+
+	it('denies access when the config document is missing', async () => {
+		const { provider } = providerFor(null);
 		const service = new DefaultTenantAuthorizationService(provider);
 
-		expect(await service.getPermissionLevel(tenant('admin'), 'user', ['admin-role'])).toBe(
+		await expect(
+			service.authorize(tenant('missing-config'), 'user', ['admin-role'])
+		).resolves.toBeUndefined();
+	});
+
+	it('resolves the highest matching level and supports direct user IDs for non-owner levels', async () => {
+		const { provider } = providerFor({
+			OWNER: ['owner-user'],
+			ADMINISTRATOR: ['admin-user'],
+			MODERATOR: ['mod-user', 'mod-role'],
+			SUPPORTER: ['supporter-user', 'supporter-role']
+		});
+		const service = new DefaultTenantAuthorizationService(provider);
+		const definition = tenant('precedence');
+
+		expect(await service.authorize(definition, 'admin-user', ['supporter-role'])).toBe(
 			'ADMINISTRATOR'
 		);
+		expect(await service.authorize(definition, 'owner-user', ['mod-role'])).toBe('OWNER');
+		expect(await service.authorize(definition, 'mod-user', [])).toBe('MODERATOR');
+		expect(await service.authorize(definition, 'supporter-user', [])).toBe('SUPPORTER');
 	});
 
 	it('returns only supported access levels and denies regular, anyone, empty, and unknown access', async () => {
