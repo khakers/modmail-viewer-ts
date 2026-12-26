@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Emoji from '$lib/components/markdown/components/discord/emoji.svelte';
+	import Emoji from '#lib/components/markdown/components/discord/emoji.svelte';
 	import Codespan from './components/Codespan.svelte';
 	import Heading from './components/Heading.svelte';
 	import Code from './components/Code.svelte';
@@ -11,10 +11,10 @@
 	import type { Tokens, TokensList } from 'marked';
 	import { getMarked } from './marked';
 	import { type Component } from 'svelte';
-	import Underline from '$lib/components/markdown/components/discord/Underline.svelte';
-	import Strikethrough from '$lib/components/markdown/components/discord/Strikethrough.svelte';
+	import Underline from '#lib/components/markdown/components/discord/Underline.svelte';
+	import Strikethrough from '#lib/components/markdown/components/discord/Strikethrough.svelte';
 	import Subtext from './components/discord/subtext.svelte';
-	import Space from '$lib/components/markdown/components/Space.svelte';
+	import Space from '#lib/components/markdown/components/Space.svelte';
 	import Twemoji from './components/discord/Twemoji.svelte';
 	import Spoiler from './components/discord/Spoiler.svelte';
 	import Link from './components/Link.svelte';

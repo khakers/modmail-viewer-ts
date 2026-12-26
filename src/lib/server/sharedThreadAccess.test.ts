@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getSharedThreadAccessError, redactSharedThread } from './sharedThreadAccess';
-import type { ModmailThread } from '$lib/modmail';
+import type { ModmailThread } from '#lib/modmail';
 
 const settings = {
 	enabled: true,

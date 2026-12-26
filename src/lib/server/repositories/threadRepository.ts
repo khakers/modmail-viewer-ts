@@ -1,6 +1,6 @@
 import type { Filter } from 'mongodb';
-import type { ModmailThread } from '$lib/modmail';
-import type { TenantDefinition } from '$lib/server/tenancy/types';
+import type { ModmailThread } from '#lib/modmail';
+import type { TenantDefinition } from '#lib/server/tenancy/types.ts';
 
 export interface ThreadListParams {
 	filter?: Filter<ModmailThread>;

@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import { DEFAULT_DISCORD_API_URL } from '$lib/server/discord-config';
+import { DEFAULT_DISCORD_API_URL } from '#lib/server/discord-config.ts';
 import type { MockDiscordStateStore } from './types';
 import { discordMockState } from './state';
 

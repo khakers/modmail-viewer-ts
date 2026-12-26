@@ -4,14 +4,14 @@ import Database from 'better-sqlite3';
 import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { eq } from 'drizzle-orm';
-import * as schema from '$lib/server/db/schema';
+import * as schema from '#lib/server/db/schema.ts';
 import { addDays } from 'date-fns';
 import { sha256HashString } from './hash';
 
 type DbSchema = typeof schema;
 
 // Mock logger and discord
-vi.mock('$lib/logger', () => ({
+vi.mock('#lib/logger.ts', () => ({
 	logger: { trace: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() }
 }));
 vi.mock('arctic', () => ({
@@ -23,7 +23,7 @@ vi.mock('arctic', () => ({
 }));
 
 // Mock the database module
-vi.mock('$lib/server/db', () => ({
+vi.mock('#lib/server/db/index.ts', () => ({
 	db: null // Will be set in beforeEach
 }));
 
@@ -51,7 +51,7 @@ describe('auth', () => {
 		migrate(client, { migrationsFolder: './drizzle' });
 
 		// Replace the mocked database with our test database
-		const dbModule = await import('$lib/server/db');
+		const dbModule = await import('#lib/server/db/index.ts');
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		vi.mocked(dbModule).db = client as any;
 	});
@@ -436,7 +436,7 @@ describe('auth', () => {
 
 			// Mock the discord.revokeToken function to verify it's called
 			const mockRevokeToken = vi.fn().mockResolvedValue(undefined);
-			const discordModule = await import('$lib/server/auth');
+			const discordModule = await import('#lib/server/auth.ts');
 			vi.spyOn(discordModule.discord, 'revokeToken').mockImplementation(mockRevokeToken);
 
 			// Test the actual invalidateSession function
@@ -489,7 +489,7 @@ describe('auth', () => {
 
 			// Mock the discord.revokeToken function to verify it's NOT called
 			const mockRevokeToken = vi.fn().mockResolvedValue(undefined);
-			const discordModule = await import('$lib/server/auth');
+			const discordModule = await import('#lib/server/auth.ts');
 			vi.spyOn(discordModule.discord, 'revokeToken').mockImplementation(mockRevokeToken);
 
 			// Test the actual invalidateSession function (invalidate first session)
@@ -513,7 +513,7 @@ describe('auth', () => {
 
 			// Mock the discord.revokeToken function to verify it's NOT called
 			const mockRevokeToken = vi.fn().mockResolvedValue(undefined);
-			const discordModule = await import('$lib/server/auth');
+			const discordModule = await import('#lib/server/auth.ts');
 			vi.spyOn(discordModule.discord, 'revokeToken').mockImplementation(mockRevokeToken);
 
 			// Test the actual invalidateSession function with non-existent session

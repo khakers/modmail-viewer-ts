@@ -1,6 +1,6 @@
-import { CacheableDiscordApi } from '$lib/server/discord';
-import { error } from '$lib/server/skUtils';
-import { listAuthorizedTenantsForUser } from '$lib/server/tenancy/userTenants';
+import { CacheableDiscordApi } from '#lib/server/discord.ts';
+import { error } from '#lib/server/skUtils.ts';
+import { listAuthorizedTenantsForUser } from '#lib/server/tenancy/userTenants.ts';
 import type { LayoutServerLoad } from './$types';
 
 export const load = (async (event) => {

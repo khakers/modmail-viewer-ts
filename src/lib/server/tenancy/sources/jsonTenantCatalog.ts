@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import type { TenantCatalog } from '../tenantCatalog';
 import type { TenantDefinition } from '../types';
-import { logger } from '$lib/logger';
+import { logger } from '#lib/logger.ts';
 
 const tenantInputSchema = z.object({
 	id: z.string().min(1),

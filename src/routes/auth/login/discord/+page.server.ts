@@ -1,8 +1,8 @@
 import { generateState } from 'arctic';
 import type { PageServerLoad } from './$types';
-import { discord } from '$lib/server/auth';
+import { discord } from '#lib/server/auth.ts';
 import { redirect } from '@sveltejs/kit';
-import { discordConfig } from '$lib/server/discord-config';
+import { discordConfig } from '#lib/server/discord-config.ts';
 
 const scopes = ['identify', 'guilds', 'guilds.members.read', 'openid'];
 

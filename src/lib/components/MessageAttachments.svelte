@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Attachment, OpenModmailAttachment } from '$lib/modmail';
+	import type { Attachment, OpenModmailAttachment } from '#lib/modmail';
 	import ImageGallery from './ImageGallery.svelte';
 
 	let { attachments }: { attachments: Attachment[] | OpenModmailAttachment[] } = $props();

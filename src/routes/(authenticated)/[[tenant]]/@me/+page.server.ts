@@ -1,6 +1,6 @@
-import { error } from '$lib/server/skUtils';
-import { CacheableDiscordApi } from '$lib/server/discord';
-import { toPublicTenant } from '$lib/server/tenancy/publicTenant';
+import { error } from '#lib/server/skUtils.ts';
+import { CacheableDiscordApi } from '#lib/server/discord.ts';
+import { toPublicTenant } from '#lib/server/tenancy/publicTenant.ts';
 import type { PageServerLoad } from './$types';
 
 export const load = (async (event) => {

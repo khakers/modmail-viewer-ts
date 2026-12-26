@@ -1,6 +1,6 @@
-import { error } from '$lib/server/skUtils';
+import { error } from '#lib/server/skUtils.ts';
 import type { Actions, PageServerLoad } from './$types';
-import { invalidateSession, deleteSessionTokenCookie } from '$lib/server/auth';
+import { invalidateSession, deleteSessionTokenCookie } from '#lib/server/auth.ts';
 import { fail, redirect } from '@sveltejs/kit';
 
 export const load = (async (event) => {

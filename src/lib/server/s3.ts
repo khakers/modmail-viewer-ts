@@ -6,7 +6,7 @@ import type {
 	Message,
 	OpenModmailAttachment,
 	OpenModmailS3Attachment
-} from '$lib/modmail';
+} from '#lib/modmail';
 import { S3mini } from 's3mini';
 
 // This is incredibly annoying, but sveltekit runs everything and crashes on build if this isn't guarded,

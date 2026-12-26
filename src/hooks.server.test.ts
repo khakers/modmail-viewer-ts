@@ -3,7 +3,7 @@ import type { RequestEvent } from '@sveltejs/kit';
 import { OAuth2RequestError } from 'arctic';
 import { Long } from 'mongodb';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { TenantDefinition } from '$lib/server/tenancy/types';
+import type { TenantDefinition } from '#lib/server/tenancy/types.ts';
 
 type PermissionMap = {
 	OWNER?: string[];
@@ -91,7 +91,7 @@ vi.mock('$env/dynamic/private', () => ({
 	}
 }));
 
-vi.mock('$lib/server/discord-config', () => ({
+vi.mock('#lib/server/discord-config.ts', () => ({
 	discordConfig: {
 		apiUrl: 'https://discord.com/api/v10',
 		cacheTtl: 0,
@@ -100,26 +100,26 @@ vi.mock('$lib/server/discord-config', () => ({
 	}
 }));
 
-vi.mock('$lib/server/discord-mock/bootstrap', () => ({
+vi.mock('#lib/server/discord-mock/bootstrap.ts', () => ({
 	discordMockReady: Promise.resolve()
 }));
 
-vi.mock('$lib/paraglide/server', () => ({
+vi.mock('#lib/paraglide/server.js', () => ({
 	paraglideMiddleware: (
 		request: Request,
 		callback: (arg: { request: Request; locale: string }) => unknown
 	) => callback({ request, locale: 'en' })
 }));
 
-vi.mock('$lib/logger', () => ({
+vi.mock('#lib/logger.ts', () => ({
 	baseLogger: silentLogger,
 	logger: silentLogger,
 	context: loggerContext
 }));
 
-vi.mock('$lib/server/auth.js', () => mockAuth);
+vi.mock('#lib/server/auth.js', () => mockAuth);
 
-vi.mock('$lib/server/tenancy/createTenantProvider', () => ({
+vi.mock('#lib/server/tenancy/createTenantProvider.ts', () => ({
 	tenantProvider: mockTenantProvider,
 	getTenantProvider: vi.fn(() => mockTenantProvider)
 }));

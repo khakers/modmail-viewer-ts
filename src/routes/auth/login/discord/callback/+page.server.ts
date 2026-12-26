@@ -3,12 +3,12 @@ import {
 	discord,
 	generateSessionToken,
 	setSessionTokenCookie
-} from '$lib/server/auth';
+} from '#lib/server/auth.ts';
 import { ArcticFetchError, OAuth2RequestError, OAuth2Tokens } from 'arctic';
 import type { PageServerLoad } from './$types';
-import { CacheableDiscordApi } from '$lib/server/discord';
+import { CacheableDiscordApi } from '#lib/server/discord.ts';
 import { isHttpError, isRedirect, redirect } from '@sveltejs/kit';
-import { error } from '$lib/server/skUtils';
+import { error } from '#lib/server/skUtils.ts';
 
 export const load = (async (event) => {
 	const logger = event.locals.logger;

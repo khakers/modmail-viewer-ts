@@ -1,10 +1,10 @@
 <script lang="ts">
 	import type { PageData } from './$types';
-	import { Button } from '$lib/components/ui/button';
-	import * as Table from '$lib/components/ui/table/index.js';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as Table from '#lib/components/ui/table/index.js';
 	import { enhance } from '$app/forms';
-	import { m } from '$lib/paraglide/messages';
-	import * as HoverCard from '$lib/components/ui/hover-card';
+	import { m } from '#lib/paraglide/messages.js';
+	import * as HoverCard from '#lib/components/ui/hover-card/index.ts';
 	import { CircleHelp } from '@lucide/svelte';
 
 	let { data }: { data: PageData } = $props();

@@ -1,12 +1,12 @@
 import { Long, ObjectId } from 'mongodb';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { getWorkerMongoDatabase } from '../support/mongodb-lifecycle';
-import { DefaultTenantProvider } from '$lib/server/tenancy/defaultTenantProvider';
-import { MongoTenantConnectionManager } from '$lib/server/tenancy/mongoTenantConnectionManager';
-import { DefaultTenantAuthorizationService } from '$lib/server/tenancy/tenantAuthorizationService';
-import { JsonTenantCatalog } from '$lib/server/tenancy/sources/jsonTenantCatalog';
-import type { TenantDefinition } from '$lib/server/tenancy/types';
-import { MongoThreadRepository } from '$lib/server/repositories/mongoThreadRepository';
+import { DefaultTenantProvider } from '#lib/server/tenancy/defaultTenantProvider.ts';
+import { MongoTenantConnectionManager } from '#lib/server/tenancy/mongoTenantConnectionManager.ts';
+import { DefaultTenantAuthorizationService } from '#lib/server/tenancy/tenantAuthorizationService.ts';
+import { JsonTenantCatalog } from '#lib/server/tenancy/sources/jsonTenantCatalog.ts';
+import type { TenantDefinition } from '#lib/server/tenancy/types.ts';
+import { MongoThreadRepository } from '#lib/server/repositories/mongoThreadRepository.ts';
 
 type IntegrationThread = Record<string, unknown> & {
 	_id: string;

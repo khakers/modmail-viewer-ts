@@ -1,12 +1,12 @@
-import { error } from '$lib/server/skUtils';
-import { getSharedThread } from '$lib/server/thread-sharing';
-import { decodeBase64UUID } from '$lib/uuid-utils';
+import { error } from '#lib/server/skUtils.ts';
+import { getSharedThread } from '#lib/server/thread-sharing.ts';
+import { decodeBase64UUID } from '#lib/uuid-utils.ts';
 import type { PageServerLoad } from './$types';
-import { tenantProvider } from '$lib/server/tenancy/createTenantProvider';
-import { threadRepository } from '$lib/server/repositories/mongoThreadRepository';
-import { convertBSONtoJS } from '$lib/bsonUtils';
-import type { ModmailThread } from '$lib/modmail';
-import { getSharedThreadAccessError, redactSharedThread } from '$lib/server/sharedThreadAccess';
+import { tenantProvider } from '#lib/server/tenancy/createTenantProvider.ts';
+import { threadRepository } from '#lib/server/repositories/mongoThreadRepository.ts';
+import { convertBSONtoJS } from '#lib/bsonUtils.ts';
+import type { ModmailThread } from '#lib/modmail';
+import { getSharedThreadAccessError, redactSharedThread } from '#lib/server/sharedThreadAccess.ts';
 
 export const load = (async (event) => {
 	const id: string = decodeBase64UUID(event.params.id);

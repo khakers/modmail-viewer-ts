@@ -1,4 +1,4 @@
-import type { ModmailThread } from '$lib/modmail';
+import type { ModmailThread } from '#lib/modmail';
 
 export interface SharedThreadAccessSettings {
 	enabled: boolean;

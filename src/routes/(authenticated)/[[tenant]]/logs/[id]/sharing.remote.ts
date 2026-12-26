@@ -1,17 +1,17 @@
 import { command, form, getRequestEvent, query } from '$app/server';
-import { db } from '$lib/server/db';
+import { db } from '#lib/server/db/index.ts';
 import { z } from 'zod/v4';
-import { sharedThreads } from '$lib/server/db/schema';
+import { sharedThreads } from '#lib/server/db/schema.ts';
 import { eq, and } from 'drizzle-orm';
-import { logger } from '$lib/logger';
+import { logger } from '#lib/logger.ts';
 import { invalid } from '@sveltejs/kit';
-import { encodeBase64UUID } from '$lib/uuid-utils';
-import { shareThread as shareThreadFunc } from '$lib/server/thread-sharing';
-import { error } from '$lib/server/skUtils';
+import { encodeBase64UUID } from '#lib/uuid-utils.ts';
+import { shareThread as shareThreadFunc } from '#lib/server/thread-sharing.ts';
+import { error } from '#lib/server/skUtils.ts';
 import { isAfter, isBefore } from 'date-fns';
-import { getPermisionOrdinal, type PermissionLevel } from '$lib/server/modmail/permissions';
-import { isoDateStringToDate } from '$lib/zod-helpers';
-import { threadRepository } from '$lib/server/repositories/mongoThreadRepository';
+import { getPermisionOrdinal, type PermissionLevel } from '#lib/server/modmail/permissions.ts';
+import { isoDateStringToDate } from '#lib/zod-helpers.ts';
+import { threadRepository } from '#lib/server/repositories/mongoThreadRepository.ts';
 
 // Check the user's permissions for the tenant and throw a 403 if they don't meet the required level
 async function permissionGuard(requiredLevel: PermissionLevel): Promise<void> {

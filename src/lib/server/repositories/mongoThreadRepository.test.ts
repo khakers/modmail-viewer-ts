@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ModmailThread } from '$lib/modmail';
+import type { ModmailThread } from '#lib/modmail';
 import { MongoThreadRepository } from './mongoThreadRepository';
 import type { TenantProvider } from '../tenancy/tenantProvider';
 import type { TenantDefinition } from '../tenancy/types';

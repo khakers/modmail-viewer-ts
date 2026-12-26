@@ -1,8 +1,8 @@
 import type { TenantDefinition, TenantPermissionLevel } from './types';
-import { getModmailPermissions, getUserPermissionLevel } from '$lib/server/modmail/permissions';
+import { getModmailPermissions, getUserPermissionLevel } from '#lib/server/modmail/permissions.ts';
 import { Cacheable } from 'cacheable';
-import { coalesceAsync } from '$lib/server/coaleseAsync';
-import { sha256HashString } from '$lib/server/hash';
+import { coalesceAsync } from '#lib/server/coaleseAsync.ts';
+import { sha256HashString } from '#lib/server/hash.ts';
 import { tenantProvider } from './createTenantProvider';
 import type { TenantProvider } from './tenantProvider';
 

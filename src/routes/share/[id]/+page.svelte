@@ -1,14 +1,14 @@
 <script lang="ts">
-	import DiscordMessage from '$lib/components/DiscordMessage.svelte';
-	import Markdown from '$lib/components/markdown/markdown.svelte';
-	import { Badge } from '$lib/components/ui/badge';
-	import { CopyButton } from '$lib/components/ui/copy-button';
-	import * as Tooltip from '$lib/components/ui/tooltip';
-	import UserAvatar from '$lib/components/user-avatar.svelte';
-	import type { Message, User } from '$lib/modmail';
-	import { m } from '$lib/paraglide/messages';
-	import { getLocale } from '$lib/paraglide/runtime';
-	import { clearSearchParams } from '$lib/searchParamUtils';
+	import DiscordMessage from '#lib/components/DiscordMessage.svelte';
+	import Markdown from '#lib/components/markdown/markdown.svelte';
+	import { Badge } from '#lib/components/ui/badge/index.ts';
+	import { CopyButton } from '#lib/components/ui/copy-button/index.ts';
+	import * as Tooltip from '#lib/components/ui/tooltip/index.ts';
+	import UserAvatar from '#lib/components/user-avatar.svelte';
+	import type { Message, User } from '#lib/modmail';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { clearSearchParams } from '#lib/searchParamUtils.ts';
 	import { CircleCheck, CircleDot } from '@lucide/svelte';
 	import { intlFormat, isAfter, isSameDay, subMinutes } from 'date-fns';
 	import Inspect from 'svelte-inspect-value';

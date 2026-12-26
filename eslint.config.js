@@ -44,9 +44,9 @@ export default ts.config(
 				{
 					paths: [
 						{
-							name: '$lib/logger',
+							name: '#lib/logger.ts',
 							message:
-								'Please use sveltekit event.locals.logger instead of importing logger from "$lib/logger".'
+								'Please use sveltekit event.locals.logger instead of importing logger from "#lib/logger.ts".'
 						}
 					]
 				}

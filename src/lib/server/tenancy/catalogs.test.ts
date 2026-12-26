@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { logger } from '$lib/logger';
+import { logger } from '#lib/logger.ts';
 import { JsonTenantCatalog } from './sources/jsonTenantCatalog';
 import { SingleTenantCatalog } from './sources/singleTenantCatalog';
 

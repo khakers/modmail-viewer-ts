@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { m } from '$lib/paraglide/messages';
+	import { m } from '#lib/paraglide/messages.js';
 	import { CircleCheck, CircleDot } from '@lucide/svelte';
 	import { Badge } from '../ui/badge';
 

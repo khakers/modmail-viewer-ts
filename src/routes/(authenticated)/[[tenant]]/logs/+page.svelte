@@ -1,15 +1,15 @@
 <script lang="ts">
 	import type { PageData } from './$types';
-	import * as Table from '$lib/components/ui/table';
-	import { m } from '$lib/paraglide/messages';
-	import HoverDate from '$lib/components/hover-date.svelte';
-	import UserAvatar from '$lib/components/user-avatar.svelte';
-	import Paginator from '$lib/components/paginator.svelte';
-	import { urlWithSearchParams } from '$lib/searchParamUtils';
+	import * as Table from '#lib/components/ui/table/index.ts';
+	import { m } from '#lib/paraglide/messages.js';
+	import HoverDate from '#lib/components/hover-date.svelte';
+	import UserAvatar from '#lib/components/user-avatar.svelte';
+	import Paginator from '#lib/components/paginator.svelte';
+	import { urlWithSearchParams } from '#lib/searchParamUtils.ts';
 	import { page } from '$app/state';
-	import ProfilePopout from '$lib/components/modmail/profile-hover-card.svelte';
-	import ThreadStatusBadge from '$lib/components/modmail/thread-status-badge.svelte';
-	import ThreadHoverCard from '$lib/components/modmail/thread-hover-card.svelte';
+	import ProfilePopout from '#lib/components/modmail/profile-hover-card.svelte';
+	import ThreadStatusBadge from '#lib/components/modmail/thread-status-badge.svelte';
+	import ThreadHoverCard from '#lib/components/modmail/thread-hover-card.svelte';
 
 	let { data }: { data: PageData } = $props();
 

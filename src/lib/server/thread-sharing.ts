@@ -1,4 +1,4 @@
-import { logger } from '$lib/logger';
+import { logger } from '#lib/logger.ts';
 import { eq } from 'drizzle-orm';
 import { db } from './db';
 import { sharedThreads } from './db/schema';

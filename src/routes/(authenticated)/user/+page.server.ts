@@ -1,11 +1,11 @@
-import { error } from '$lib/server/skUtils';
+import { error } from '#lib/server/skUtils.ts';
 import {
 	deleteSessionTokenCookie,
 	getSessionsForUser,
 	invalidateAllSessions,
 	invalidateSession
-} from '$lib/server/auth';
-import { logger } from '$lib/logger';
+} from '#lib/server/auth.ts';
+import { logger } from '#lib/logger.ts';
 import { z } from 'zod';
 import type { PageServerLoad } from './$types';
 import { fail, isActionFailure, redirect } from '@sveltejs/kit';

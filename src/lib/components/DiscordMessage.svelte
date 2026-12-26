@@ -1,10 +1,10 @@
 <script lang="ts">
-	import Markdown from '$lib/components/markdown/markdown.svelte';
-	import * as Avatar from '$lib/components/ui/avatar';
-	import { Badge } from '$lib/components/ui/badge';
-	import type { Message } from '$lib/modmail';
-	import { m } from '$lib/paraglide/messages';
-	import { getLocale } from '$lib/paraglide/runtime';
+	import Markdown from '#lib/components/markdown/markdown.svelte';
+	import * as Avatar from '#lib/components/ui/avatar/index.ts';
+	import { Badge } from '#lib/components/ui/badge/index.ts';
+	import type { Message } from '#lib/modmail';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { CircleQuestionMark, ShieldUserIcon, StickyNote } from '@lucide/svelte';
 	import BotMessageSquare from '@lucide/svelte/icons/bot-message-square';
 	import EyeOff from '@lucide/svelte/icons/eye-off';

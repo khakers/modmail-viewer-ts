@@ -1,11 +1,11 @@
 <script lang="ts">
-	import * as Dialog from '$lib/components/ui/dialog/index.js';
-	import * as Table from '$lib/components/ui/table';
-	import { m } from '$lib/paraglide/messages';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import * as Table from '#lib/components/ui/table/index.ts';
+	import { m } from '#lib/paraglide/messages.js';
 	import { CheckIcon, ShieldCheckIcon } from '@lucide/svelte';
-	import { buttonVariants } from '$lib/components/ui/button';
-	import { encodeBase64UUID } from '$lib/uuid-utils';
-	import { Checkbox } from '$lib/components/ui/checkbox';
+	import { buttonVariants } from '#lib/components/ui/button/index.ts';
+	import { encodeBase64UUID } from '#lib/uuid-utils.ts';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.ts';
 	import { disableThreadShare, getThreadShares } from './sharing.remote';
 	import { isBefore } from 'date-fns';
 

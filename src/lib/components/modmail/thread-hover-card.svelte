@@ -1,8 +1,8 @@
 <script lang="ts">
-	import type { ModmailThread } from '$lib/modmail';
-	import { m } from '$lib/paraglide/messages';
-	import * as HoverCard from '$lib/components/ui/hover-card/index.js';
-	import UserAvatar from '$lib/components/user-avatar.svelte';
+	import type { ModmailThread } from '#lib/modmail';
+	import { m } from '#lib/paraglide/messages.js';
+	import * as HoverCard from '#lib/components/ui/hover-card/index.js';
+	import UserAvatar from '#lib/components/user-avatar.svelte';
 	import type { Snippet } from 'svelte';
 
 	let {

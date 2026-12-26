@@ -1,4 +1,4 @@
-import { discordConfig } from '$lib/server/discord-config';
+import { discordConfig } from '#lib/server/discord-config.ts';
 import { createDiscordMockHandlers } from './handlers';
 import { discordMockState } from './state';
 

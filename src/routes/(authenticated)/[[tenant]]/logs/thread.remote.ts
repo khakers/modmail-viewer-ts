@@ -1,15 +1,15 @@
 import { getRequestEvent, query } from '$app/server';
 import z from 'zod';
-import { error } from '$lib/server/skUtils';
-import { logger } from '$lib/logger';
-import type { ModmailThread } from '$lib/modmail';
-import { convertBSONtoJS } from '$lib/bsonUtils';
-import { hydrateS3AttachmentURLs } from '$lib/server/s3';
+import { error } from '#lib/server/skUtils.ts';
+import { logger } from '#lib/logger.ts';
+import type { ModmailThread } from '#lib/modmail';
+import { convertBSONtoJS } from '#lib/bsonUtils.ts';
+import { hydrateS3AttachmentURLs } from '#lib/server/s3.ts';
 import type { Filter } from 'mongodb';
 import { isHttpError, isRedirect, redirect } from '@sveltejs/kit';
-import { urlWithSearchParams } from '$lib/searchParamUtils';
+import { urlWithSearchParams } from '#lib/searchParamUtils.ts';
 import { paramsSchema } from './schema';
-import { threadRepository } from '$lib/server/repositories/mongoThreadRepository';
+import { threadRepository } from '#lib/server/repositories/mongoThreadRepository.ts';
 
 // Helper to guard and get common request values
 function guard() {

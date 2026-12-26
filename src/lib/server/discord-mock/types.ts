@@ -1,4 +1,4 @@
-import type { DiscordUser, PartialGuild } from '$lib/server/discord';
+import type { DiscordUser, PartialGuild } from '#lib/server/discord.ts';
 
 export type MockDiscordUser = DiscordUser & {
 	global_name: string | undefined;
