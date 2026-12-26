@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 async function loadDiscordModule(options: { mockEnabled: boolean; cacheTtl?: string | number }) {
 	vi.resetModules();
-	vi.doMock('$lib/server/discord-config', () => ({
+	vi.doMock('#lib/server/discord-config.ts', () => ({
 		discordConfig: {
 			apiUrl: 'https://discord.com/api/v10',
 			cacheTtl: options.cacheTtl ?? '10m',
@@ -15,7 +15,7 @@ async function loadDiscordModule(options: { mockEnabled: boolean; cacheTtl?: str
 }
 
 afterEach(() => {
-	vi.doUnmock('$lib/server/discord-config');
+	vi.doUnmock('#lib/server/discord-config.ts');
 	vi.resetModules();
 });
 

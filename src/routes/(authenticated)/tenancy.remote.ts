@@ -1,9 +1,9 @@
 import { getRequestEvent, query } from '$app/server';
-import { logger } from '$lib/logger';
-import { error } from '$lib/server/skUtils';
-import { CacheableDiscordApi } from '$lib/server/discord';
-import { toPublicTenant } from '$lib/server/tenancy/publicTenant';
-import { listAuthorizedTenantsForUser } from '$lib/server/tenancy/userTenants';
+import { logger } from '#lib/logger.ts';
+import { error } from '#lib/server/skUtils.ts';
+import { CacheableDiscordApi } from '#lib/server/discord.ts';
+import { toPublicTenant } from '#lib/server/tenancy/publicTenant.ts';
+import { listAuthorizedTenantsForUser } from '#lib/server/tenancy/userTenants.ts';
 
 export const getUserTenants = query(async () => {
 	const req = getRequestEvent();

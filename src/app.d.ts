@@ -1,8 +1,8 @@
 /// <reference types="msw/vite/client" />
 
-import type { TenantContext } from '$lib/server/tenancy/tenantContext';
+import type { TenantContext } from '#lib/server/tenancy/tenantContext.ts';
 import type pino from 'pino';
-import type { PartialGuild } from '$lib/server/discord';
+import type { PartialGuild } from '#lib/server/discord.ts';
 
 declare global {
 	namespace App {
@@ -13,7 +13,7 @@ declare global {
 		interface Locals {
 			logger: pino.Logger;
 			requestId: string;
-			discordAccessTokens: import('$lib/server/auth').SessionValidationResult['user'];
+			discordAccessTokens: import('#lib/server/auth.ts').SessionValidationResult['user'];
 			user: {
 				discordUserId: string;
 				username: string;
@@ -21,9 +21,9 @@ declare global {
 				avatar: string | null;
 				guilds: PartialGuild[];
 			};
-			session: import('$lib/server/auth').SessionValidationResult['session'];
+			session: import('#lib/server/auth.ts').SessionValidationResult['session'];
 			tenantContext?: TenantContext;
-			discordApiClient?: import('$lib/server/discord').CacheableDiscordApi;
+			discordApiClient?: import('#lib/server/discord.ts').CacheableDiscordApi;
 		}
 		// interface PageData {}
 		// interface PageState {}

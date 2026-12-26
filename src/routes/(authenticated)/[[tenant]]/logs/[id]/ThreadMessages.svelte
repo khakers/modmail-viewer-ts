@@ -1,8 +1,8 @@
 <script lang="ts">
-	import DiscordMessage from '$lib/components/DiscordMessage.svelte';
-	import type { Message, ModmailThread } from '$lib/modmail';
-	import { getLocale } from '$lib/paraglide/runtime';
-	import { clearSearchParams } from '$lib/searchParamUtils';
+	import DiscordMessage from '#lib/components/DiscordMessage.svelte';
+	import type { Message, ModmailThread } from '#lib/modmail';
+	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { clearSearchParams } from '#lib/searchParamUtils.ts';
 	import { intlFormat, isAfter, isSameDay, subMinutes } from 'date-fns';
 
 	// thread isn't undefined in the load function but sveltekit is convinced it is now for some reason

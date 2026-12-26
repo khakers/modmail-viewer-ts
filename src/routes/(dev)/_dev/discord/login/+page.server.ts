@@ -1,7 +1,7 @@
 import { fail, redirect, error } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
-import { createSession, generateSessionToken, setSessionTokenCookie } from '$lib/server/auth';
-import { discordConfig } from '$lib/server/discord-config';
+import { createSession, generateSessionToken, setSessionTokenCookie } from '#lib/server/auth.ts';
+import { discordConfig } from '#lib/server/discord-config.ts';
 
 function assertAvailable() {
 	if (!import.meta.env.DEV || !discordConfig.mockEnabled) error(404);
@@ -10,7 +10,7 @@ function assertAvailable() {
 const getMockState = import.meta.env.DEV
 	? async () => {
 			assertAvailable();
-			return (await import('$lib/server/discord-mock/state')).discordMockState;
+			return (await import('#lib/server/discord-mock/state.ts')).discordMockState;
 		}
 	: async () => error(404);
 

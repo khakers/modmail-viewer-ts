@@ -1,11 +1,11 @@
 import { building } from '$app/env';
-import { convertBSONtoJS } from '$lib/bsonUtils';
-import type { ModmailThread } from '$lib/modmail';
-import { hydrateS3AttachmentURLs } from '$lib/server/s3';
-import { error } from '$lib/server/skUtils';
+import { convertBSONtoJS } from '#lib/bsonUtils.ts';
+import type { ModmailThread } from '#lib/modmail';
+import { hydrateS3AttachmentURLs } from '#lib/server/s3.ts';
+import { error } from '#lib/server/skUtils.ts';
 import { isHttpError } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { threadRepository } from '$lib/server/repositories/mongoThreadRepository';
+import { threadRepository } from '#lib/server/repositories/mongoThreadRepository.ts';
 
 export const load: PageServerLoad = async (event) => {
 	const logger = event.locals.logger.child({ module: 'logs/[id]/+page.server.ts' });

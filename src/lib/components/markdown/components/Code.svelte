@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Tokens } from 'marked';
 	import hljs from 'highlight.js';
-	import '$lib/assets/highlightjs-vars.css';
+	import '#lib/assets/highlightjs-vars.css';
 
 	let { node }: { node: Tokens.Code } = $props();
 

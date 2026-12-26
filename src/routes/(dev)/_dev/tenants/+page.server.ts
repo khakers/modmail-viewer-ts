@@ -1,10 +1,10 @@
 import type { PageServerLoad } from './$types';
-import { logger } from '$lib/logger';
-import { getUserPermissionLevel } from '$lib/server/modmail/permissions';
-import { CacheableDiscordApi } from '$lib/server/discord';
-import { error } from '$lib/server/skUtils';
-import { tenantProvider } from '$lib/server/tenancy/createTenantProvider';
-import type { TenantDefinition, TenantPermissionLevel } from '$lib/server/tenancy/types';
+import { logger } from '#lib/logger.ts';
+import { getUserPermissionLevel } from '#lib/server/modmail/permissions.ts';
+import { CacheableDiscordApi } from '#lib/server/discord.ts';
+import { error } from '#lib/server/skUtils.ts';
+import { tenantProvider } from '#lib/server/tenancy/createTenantProvider.ts';
+import type { TenantDefinition, TenantPermissionLevel } from '#lib/server/tenancy/types.ts';
 import { Long } from 'mongodb';
 
 type PermissionConfig = {

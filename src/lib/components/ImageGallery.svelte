@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Attachment, OpenModmailAttachment } from '$lib/modmail';
+	import type { Attachment, OpenModmailAttachment } from '#lib/modmail';
 	import PhotoSwipe from 'photoswipe';
 	import PhotoSwipeLightbox from 'photoswipe/lightbox';
 	import 'photoswipe/style.css';

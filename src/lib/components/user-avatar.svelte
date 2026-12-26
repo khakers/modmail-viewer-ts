@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { Avatar as AvatarPrimitive } from 'bits-ui';
-	import type { User } from '$lib/modmail';
-	import { cn } from '$lib/utils';
+	import type { User } from '#lib/modmail';
+	import { cn } from '#lib/utils.ts';
 	import * as Avatar from './ui/avatar';
-	import { clearSearchParams } from '$lib/searchParamUtils';
+	import { clearSearchParams } from '#lib/searchParamUtils.ts';
 
 	let {
 		user,

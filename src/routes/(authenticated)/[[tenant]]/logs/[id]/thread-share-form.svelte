@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { buttonVariants } from '$lib/components/ui/button/index.js';
-	import { Button } from '$lib/components/ui/button/index.js';
-	import * as Field from '$lib/components/ui/field/index.js';
-	import * as Popover from '$lib/components/ui/popover/index.js';
+	import { buttonVariants } from '#lib/components/ui/button/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import * as Popover from '#lib/components/ui/popover/index.js';
 	import { ShareIcon } from '@lucide/svelte';
 
 	import { shareThread } from './sharing.remote';
-	import { Spinner } from '$lib/components/ui/spinner';
-	import { Snippet } from '$lib/components/ui/snippet';
+	import { Spinner } from '#lib/components/ui/spinner/index.ts';
+	import { Snippet } from '#lib/components/ui/snippet/index.ts';
 	import { resolve } from '$app/paths';
 
 	let { threadId }: { threadId: string } = $props();

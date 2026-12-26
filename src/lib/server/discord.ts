@@ -1,11 +1,11 @@
 import { OAuth2RequestError } from 'arctic';
 import { discord, getDiscordRefreshToken, purgeRefreshToken, updateAccessToken } from './auth';
-import { logger } from '$lib/logger';
+import { logger } from '#lib/logger.ts';
 import { Cacheable } from 'cacheable';
 import { addMinutes, isAfter, isPast } from 'date-fns';
-import { sha256HashString } from '$lib/server/hash';
-import { coalesceAsync } from '$lib/server/coaleseAsync';
-import { discordConfig } from '$lib/server/discord-config';
+import { sha256HashString } from '#lib/server/hash.ts';
+import { coalesceAsync } from '#lib/server/coaleseAsync.ts';
+import { discordConfig } from '#lib/server/discord-config.ts';
 
 export type DiscordUser = {
 	id: string;

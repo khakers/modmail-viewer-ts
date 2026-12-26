@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import * as HoverCard from '$lib/components/ui/hover-card/index.js';
-	import type { User } from '$lib/modmail';
+	import * as HoverCard from '#lib/components/ui/hover-card/index.js';
+	import type { User } from '#lib/modmail';
 	import { getThreadsForUser } from '../../../routes/(authenticated)/[[tenant]]/logs/thread.remote';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';

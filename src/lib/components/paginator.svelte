@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Button } from './ui/button';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
-	import { m } from '$lib/paraglide/messages';
+	import { m } from '#lib/paraglide/messages.js';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { page } from '$app/state';
 	import { param } from 'drizzle-orm';

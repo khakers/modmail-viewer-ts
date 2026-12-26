@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
-import * as auth from '$lib/server/auth.js';
-import { paraglideMiddleware } from '$lib/paraglide/server';
-import { context, baseLogger, logger } from '$lib/logger';
+import * as auth from '#lib/server/auth.js';
+import { paraglideMiddleware } from '#lib/paraglide/server.js';
+import { context, baseLogger, logger } from '#lib/logger.ts';
 
 import {
 	sequence,
@@ -10,11 +10,11 @@ import {
 	type ServerInit
 } from '@sveltejs/kit/hooks';
 
-import { CacheableDiscordApi } from '$lib/server/discord';
-import { error } from '$lib/server/skUtils';
-import { TenantResolver } from '$lib/server/tenancy/tenantResolver';
-import { getTenantProvider, tenantProvider } from '$lib/server/tenancy/createTenantProvider';
-import { tenantAuthorizationService } from '$lib/server/tenancy/tenantAuthorizationService';
+import { CacheableDiscordApi } from '#lib/server/discord.ts';
+import { error } from '#lib/server/skUtils.ts';
+import { TenantResolver } from '#lib/server/tenancy/tenantResolver.ts';
+import { getTenantProvider, tenantProvider } from '#lib/server/tenancy/createTenantProvider.ts';
+import { tenantAuthorizationService } from '#lib/server/tenancy/tenantAuthorizationService.ts';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { NO_MIGRATE, DATABASE_URL } from '$app/env/private';
@@ -22,7 +22,7 @@ import { building, version } from '$app/env';
 import { OAuth2RequestError } from 'arctic';
 
 if (import.meta.env.DEV) {
-	const { discordMockReady } = await import('$lib/server/discord-mock/bootstrap');
+	const { discordMockReady } = await import('#lib/server/discord-mock/bootstrap.ts');
 	await discordMockReady;
 }
 

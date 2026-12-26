@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Markdown from '$lib/components/markdown/markdown.svelte';
+	import Markdown from '#lib/components/markdown/markdown.svelte';
 	import { object } from 'zod';
 	import type { PageData } from './$types';
 	import { type TokensList } from 'marked';

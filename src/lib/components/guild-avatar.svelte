@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { PartialGuild } from '$lib/server/discord';
+	import type { PartialGuild } from '#lib/server/discord.ts';
 	import * as Avatar from './ui/avatar';
 	import { Avatar as AvatarPrimitive } from 'bits-ui';
 

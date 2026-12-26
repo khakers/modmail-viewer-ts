@@ -1,5 +1,5 @@
-import type { PartialGuild } from '$lib/server/discord';
-import type { PermissionLevel } from '$lib/server/modmail/permissions';
+import type { PartialGuild } from '#lib/server/discord.ts';
+import type { PermissionLevel } from '#lib/server/modmail/permissions.ts';
 
 export type User = {
 	uid: string | number;

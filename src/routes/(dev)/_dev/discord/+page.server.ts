@@ -1,7 +1,7 @@
 import { fail, error } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { Actions, PageServerLoad } from './$types';
-import { discordConfig } from '$lib/server/discord-config';
+import { discordConfig } from '#lib/server/discord-config.ts';
 
 const userPatch = z.object({
 	userId: z.string().min(1),
@@ -22,7 +22,7 @@ function assertAvailable() {
 const getMockState = import.meta.env.DEV
 	? async () => {
 			assertAvailable();
-			return (await import('$lib/server/discord-mock/state')).discordMockState;
+			return (await import('#lib/server/discord-mock/state.ts')).discordMockState;
 		}
 	: async () => error(404);
 

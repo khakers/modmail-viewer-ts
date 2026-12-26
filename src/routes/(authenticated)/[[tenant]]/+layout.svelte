@@ -1,8 +1,8 @@
 <script lang="ts">
-	import * as Breadcrumb from '$lib/components/ui/breadcrumb/index.js';
-	import { Separator } from '$lib/components/ui/separator/index.js';
-	import { m } from '$lib/paraglide/messages';
-	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
+	import * as Breadcrumb from '#lib/components/ui/breadcrumb/index.js';
+	import { Separator } from '#lib/components/ui/separator/index.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
 
 	import type { LayoutProps } from './$types';
 	import { page } from '$app/state';

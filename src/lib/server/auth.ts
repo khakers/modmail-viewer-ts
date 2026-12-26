@@ -1,11 +1,11 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { count, eq } from 'drizzle-orm';
 import { encodeBase64url } from '@oslojs/encoding';
-import { db } from '$lib/server/db';
-import * as table from '$lib/server/db/schema';
+import { db } from '#lib/server/db/index.ts';
+import * as table from '#lib/server/db/schema.ts';
 import { Discord } from 'arctic';
 import { DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, OAUTH_REDIRECT_URI } from '$app/env/private';
-import { logger } from '$lib/logger';
+import { logger } from '#lib/logger.ts';
 import { addDays, isPast, subDays } from 'date-fns';
 import { sha256HashString } from './hash';
 import { discordConfig } from './discord-config';

@@ -1,7 +1,7 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, resolve } from 'node:path';
 import baseline from '../../../../test/fixtures/discord/state.json';
-import { discordConfig } from '$lib/server/discord-config';
+import { discordConfig } from '#lib/server/discord-config.ts';
 import type {
 	MockDiscordState,
 	MockDiscordStateStore,

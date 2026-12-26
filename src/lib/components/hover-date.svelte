@@ -1,6 +1,6 @@
 <script lang="ts">
-	import * as Tooltip from '$lib/components/ui/tooltip/index.js';
-	import { getLocale } from '$lib/paraglide/runtime';
+	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { formatRelative } from 'date-fns/formatRelative';
 
 	let { date }: { date: Date } = $props();

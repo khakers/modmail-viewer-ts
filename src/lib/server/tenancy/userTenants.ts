@@ -1,5 +1,5 @@
 import type pino from 'pino';
-import type { CacheableDiscordApi } from '$lib/server/discord';
+import type { CacheableDiscordApi } from '#lib/server/discord.ts';
 import { tenantProvider } from './createTenantProvider';
 import {
 	tenantAuthorizationService,

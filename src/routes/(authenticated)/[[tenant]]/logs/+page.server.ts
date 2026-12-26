@@ -1,14 +1,14 @@
 import { isHttpError, isRedirect, redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import type { ModmailThread } from '$lib/modmail';
-import { convertBSONtoJS } from '$lib/bsonUtils';
-import { error } from '$lib/server/skUtils';
+import type { ModmailThread } from '#lib/modmail';
+import { convertBSONtoJS } from '#lib/bsonUtils.ts';
+import { error } from '#lib/server/skUtils.ts';
 import { z } from 'zod';
 import type { Filter } from 'mongodb';
 import { parseSearchParams } from 'zod-search-params';
-import { urlWithSearchParams } from '$lib/searchParamUtils';
+import { urlWithSearchParams } from '#lib/searchParamUtils.ts';
 import { paramsSchema } from './schema';
-import { threadRepository } from '$lib/server/repositories/mongoThreadRepository';
+import { threadRepository } from '#lib/server/repositories/mongoThreadRepository.ts';
 
 export const load: PageServerLoad = async (event) => {
 	const logger = event.locals.logger;

@@ -1,15 +1,15 @@
 <script lang="ts">
 	import ThreadMessages from './ThreadMessages.svelte';
 
-	import Markdown from '$lib/components/markdown/markdown.svelte';
-	import { Badge } from '$lib/components/ui/badge';
-	import { CopyButton } from '$lib/components/ui/copy-button';
-	import * as Tooltip from '$lib/components/ui/tooltip';
-	import UserAvatar from '$lib/components/user-avatar.svelte';
-	import type { User } from '$lib/modmail';
-	import { m } from '$lib/paraglide/messages';
-	import { getLocale } from '$lib/paraglide/runtime';
-	import { clearSearchParams } from '$lib/searchParamUtils';
+	import Markdown from '#lib/components/markdown/markdown.svelte';
+	import { Badge } from '#lib/components/ui/badge/index.ts';
+	import { CopyButton } from '#lib/components/ui/copy-button/index.ts';
+	import * as Tooltip from '#lib/components/ui/tooltip/index.ts';
+	import UserAvatar from '#lib/components/user-avatar.svelte';
+	import type { User } from '#lib/modmail';
+	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { clearSearchParams } from '#lib/searchParamUtils.ts';
 	import { CheckIcon, CircleXIcon } from '@lucide/svelte';
 	import Inspect from 'svelte-inspect-value';
 	import type { PageData } from './$types';
@@ -17,8 +17,8 @@
 	import ThreadShareModal from './thread-share-modal.svelte';
 	import { getThread } from '../thread.remote';
 	import { page } from '$app/state';
-	import { Spinner } from '$lib/components/ui/spinner';
-	import ThreadStatusBadge from '$lib/components/modmail/thread-status-badge.svelte';
+	import { Spinner } from '#lib/components/ui/spinner/index.ts';
+	import ThreadStatusBadge from '#lib/components/modmail/thread-status-badge.svelte';
 
 	// thread isn't undefined in the load function but sveltekit is convinced it is now for some reason
 	const { data }: { data: PageData } = $props();

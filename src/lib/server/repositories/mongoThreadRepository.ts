@@ -1,5 +1,5 @@
 import type { Collection, Filter } from 'mongodb';
-import type { ModmailThread } from '$lib/modmail';
+import type { ModmailThread } from '#lib/modmail';
 import { tenantProvider } from '../tenancy/createTenantProvider';
 import type { TenantProvider } from '../tenancy/tenantProvider';
 import type { TenantDefinition } from '../tenancy/types';

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
-	import { m } from '$lib/paraglide/messages';
+	import * as Sidebar from '#lib/components/ui/sidebar/index.js';
+	import { m } from '#lib/paraglide/messages.js';
 	import type { Component } from 'svelte';
 	import * as Collapsible from '../ui/collapsible';
 	import { ChevronRight } from '@lucide/svelte';

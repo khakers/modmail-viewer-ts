@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { getLocale } from '$lib/paraglide/runtime';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { fromUnixTime } from 'date-fns';
 	import type { Tokens } from 'marked';
 
