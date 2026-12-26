@@ -4,3 +4,14 @@ pnpm-lock.yaml
 yarn.lock
 bun.lock
 bun.lockb
+
+# Inlang / Paraglide
+project.inlang
+src/lib/paraglide
+
+# Drizzle generated files
+drizzle
+
+# Test generated files
+.dev/*
+test/*.json
