@@ -2,7 +2,6 @@
 	import type { Snippet } from 'svelte';
 
 	let { children }: { children: Snippet } = $props();
-
 </script>
 
 <u class="underline">
@@ -10,5 +9,4 @@
 </u>
 
 <style>
-
 </style>

@@ -83,19 +83,21 @@ long date with day of week and short time
 `);
 </script>
 
-<div class="grid h-full w-full grid-flow-col grid-cols-2 grow-0 max-h-[calc(100vh-5rem)] overflow-hidden">
-	<div class="grid h-full grid-flow-row grid-rows-2 max-h-[inherit]">
-		<textarea class="h-full w-full rounded-xl border px-2" bind:value={content}> </textarea>
-        <div class="overflow-auto">
-		<Markdown
-			{content}
-			onAst={(tokens) => {
-				ast = tokens;
-			}}
-		/>
-        </div>
+<div
+	class="grid h-full max-h-[calc(100vh-5rem)] w-full grow-0 grid-flow-col grid-cols-2 overflow-hidden"
+>
+	<div class="grid h-full max-h-[inherit] grid-flow-row grid-rows-2">
+		<textarea class="h-full w-full rounded-xl border px-2" bind:value={content}></textarea>
+		<div class="overflow-auto">
+			<Markdown
+				{content}
+				onAst={(tokens) => {
+					ast = tokens;
+				}}
+			/>
+		</div>
 	</div>
-	<div class="h-full px-2 max-h-[inherit] overflow-auto">
+	<div class="h-full max-h-[inherit] overflow-auto px-2">
 		<Inspect value={ast} expandLevel={2} expandPaths={['*.tokens']} />
 		<!-- <pre><code>{JSON.stringify(ast, null, 4)}</code></pre> -->
 	</div>

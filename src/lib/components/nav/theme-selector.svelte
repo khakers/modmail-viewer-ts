@@ -11,7 +11,7 @@
 
 	const sidebar = useSidebar();
 
-	const mode = $derived(userPrefersMode.current)
+	const mode = $derived(userPrefersMode.current);
 </script>
 
 <Sidebar.Menu>
@@ -36,7 +36,7 @@
 						<div class="grid flex-1 text-left text-sm leading-tight">
 							<span class="truncate">
 								{m.that_tense_anteater_peek({ theme: mode })}
-								</span>
+							</span>
 						</div>
 						<ChevronsUpDown class="ml-auto size-4" />
 					</Sidebar.MenuButton>

@@ -40,13 +40,16 @@
 	{#if showUserProfile}
 		<div class="flex items-baseline gap-2">
 			<ProfileHoverCard user={message.author}>
-			<div class="absolute left-8">
-				<Avatar.Root>
-					<Avatar.Image src={message.author.avatar_url} alt={message.author.name[0]} />
-					<Avatar.Fallback>{message.author.name[0]}</Avatar.Fallback>
-				</Avatar.Root>
-			</div>
-			<span class="text-xl font-semibold">{message.author.name}</span>
+				<div class="absolute left-8">
+					<Avatar.Root>
+						<Avatar.Image
+							src={message.author.avatar_url}
+							alt={message.author.name[0]}
+						/>
+						<Avatar.Fallback>{message.author.name[0]}</Avatar.Fallback>
+					</Avatar.Root>
+				</div>
+				<span class="text-xl font-semibold">{message.author.name}</span>
 			</ProfileHoverCard>
 			<time datetime={message.timestamp.toISOString()}>
 				{messageDateFormatterLong.format(message.timestamp)}
@@ -86,14 +89,14 @@
 	{/if}
 	<div class="">
 		<div class="text-base">
-		{#if message.content.length === 0}
-			<span class="flex gap-1">		
-				<CircleQuestionMark />
-				<em class="text-muted-foreground">{m.round_teal_jan_bump()}</em>
-			</span>
-		{:else}
-		  	<Markdown content={message.content} type="extended" />
-		{/if}
+			{#if message.content.length === 0}
+				<span class="flex gap-1">
+					<CircleQuestionMark />
+					<em class="text-muted-foreground">{m.round_teal_jan_bump()}</em>
+				</span>
+			{:else}
+				<Markdown content={message.content} type="extended" />
+			{/if}
 		</div>
 	</div>
 	{#if message.attachments}

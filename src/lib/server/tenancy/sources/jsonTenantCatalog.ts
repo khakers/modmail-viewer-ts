@@ -58,7 +58,12 @@ function normalizeTenant(input: TenantInput): TenantDefinition {
 		botId,
 		databaseName: selectField(input, 'database_name', 'databaseName', 'databaseName'),
 		threadCollectionName:
-			selectField(input, 'thread_collection_name', 'threadCollectionName', 'threadCollectionName') ?? 'logs'
+			selectField(
+				input,
+				'thread_collection_name',
+				'threadCollectionName',
+				'threadCollectionName'
+			) ?? 'logs'
 	};
 }
 
@@ -107,9 +112,7 @@ export class JsonTenantCatalog implements TenantCatalog {
 	async listByGuildIds(guildIds: readonly string[]) {
 		const allowed = new Set(guildIds);
 
-		return [...this.bySlug.values()].filter((tenant) =>
-			allowed.has(tenant.guildId)
-		);
+		return [...this.bySlug.values()].filter((tenant) => allowed.has(tenant.guildId));
 	}
 
 	async close() {}

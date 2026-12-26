@@ -2,7 +2,6 @@
 	import type { Tokens } from 'marked';
 
 	let { node }: { node: Tokens.Text } = $props();
-
 </script>
 
 {node.text}

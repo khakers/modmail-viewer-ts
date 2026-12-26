@@ -18,7 +18,6 @@
 			<Card.Description>{m.wide_real_mule_stop()}</Card.Description>
 			{#if error}
 				<Card.Description class="text-destructive">{error}</Card.Description>
-			
 			{/if}
 		</Card.Header>
 		<Card.Content>

@@ -20,7 +20,8 @@ export const getUserTenants = query(async () => {
 	}
 
 	const discordApi =
-		req.locals.discordApiClient ?? CacheableDiscordApi.fromSession(req.locals.discordAccessTokens);
+		req.locals.discordApiClient ??
+		CacheableDiscordApi.fromSession(req.locals.discordAccessTokens);
 
 	const { tenantInfo } = await listAuthorizedTenantsForUser({
 		discordApi,
@@ -69,7 +70,8 @@ export const getActiveTenantGuild = query(async () => {
 	}
 
 	const discordApi =
-		req.locals.discordApiClient ?? CacheableDiscordApi.fromSession(req.locals.discordAccessTokens);
+		req.locals.discordApiClient ??
+		CacheableDiscordApi.fromSession(req.locals.discordAccessTokens);
 
 	return {
 		tenant: toPublicTenant(context.tenant),

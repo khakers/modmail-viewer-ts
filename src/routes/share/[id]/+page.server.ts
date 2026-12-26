@@ -15,10 +15,7 @@ export const load = (async (event) => {
 	if (!shareSettings) {
 		error(404, 'not found');
 	}
-	const accessError = getSharedThreadAccessError(
-		shareSettings,
-		Boolean(event.locals.session)
-	);
+	const accessError = getSharedThreadAccessError(shareSettings, Boolean(event.locals.session));
 	if (accessError) {
 		error(accessError.status, accessError.message);
 	}
@@ -35,11 +32,17 @@ export const load = (async (event) => {
 	const modmailThread = await threadRepository.findById(tenant, shareSettings.threadId);
 
 	if (!modmailThread) {
-		event.locals.logger.debug({ shareId: id, params: { id: event.params.id } }, 'Document not found');
+		event.locals.logger.debug(
+			{ shareId: id, params: { id: event.params.id } },
+			'Document not found'
+		);
 		error(404, 'Not Found');
 	}
 
-	const thread = redactSharedThread(convertBSONtoJS(modmailThread) as ModmailThread, shareSettings);
+	const thread = redactSharedThread(
+		convertBSONtoJS(modmailThread) as ModmailThread,
+		shareSettings
+	);
 
 	return {
 		thread: thread

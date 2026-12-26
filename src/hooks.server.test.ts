@@ -51,8 +51,21 @@ const mockTenantProvider = {
 
 vi.mock('@sveltejs/kit/hooks', () => ({
 	sequence:
-		(...handlers: Array<(input: { event: RequestEvent; resolve: (e: RequestEvent) => Promise<Response> }) => Promise<Response> | Response>) =>
-		({ event, resolve }: { event: RequestEvent; resolve: (e: RequestEvent) => Promise<Response> }) => {
+		(
+			...handlers: Array<
+				(input: {
+					event: RequestEvent;
+					resolve: (e: RequestEvent) => Promise<Response>;
+				}) => Promise<Response> | Response
+			>
+		) =>
+		({
+			event,
+			resolve
+		}: {
+			event: RequestEvent;
+			resolve: (e: RequestEvent) => Promise<Response>;
+		}) => {
 			const run = (index: number, currentEvent: RequestEvent): Promise<Response> => {
 				const current = handlers[index];
 				if (!current) return resolve(currentEvent);
@@ -113,7 +126,10 @@ vi.mock('$lib/server/tenancy/createTenantProvider', () => ({
 
 const { handle } = await import('./hooks.server');
 
-function createTenant(overrides: Partial<TenantDefinition> & Pick<TenantDefinition, 'id' | 'slug' | 'guildId' | 'botId'>): TenantDefinition {
+function createTenant(
+	overrides: Partial<TenantDefinition> &
+		Pick<TenantDefinition, 'id' | 'slug' | 'guildId' | 'botId'>
+): TenantDefinition {
 	return {
 		threadCollectionName: 'logs',
 		...overrides
@@ -327,10 +343,7 @@ describe('hooks.server handle', () => {
 				SUPPORTER: ['700000000000000002-supporter']
 			}
 		});
-		mockTenantProvider.listByGuildIds.mockResolvedValue([
-			unauthorizedTenant,
-			authorizedTenant
-		]);
+		mockTenantProvider.listByGuildIds.mockResolvedValue([unauthorizedTenant, authorizedTenant]);
 		mockTenantProvider.getDatabase.mockResolvedValue(database);
 
 		const { event } = createEvent({

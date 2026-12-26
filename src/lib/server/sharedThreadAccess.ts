@@ -41,7 +41,8 @@ export function redactSharedThread(
 			.filter((message) => settings.showInternalMessages || message.type !== 'internal')
 			.filter((message) => settings.showSystemMessages || message.type !== 'system')
 			.map((message) => {
-				if (settings.showAnonymousSenderName || message.type !== 'anonymous') return message;
+				if (settings.showAnonymousSenderName || message.type !== 'anonymous')
+					return message;
 
 				return {
 					...message,

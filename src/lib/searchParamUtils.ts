@@ -1,4 +1,3 @@
-
 /**
  * Constructs a URL string with the specified search parameters.
  *
@@ -9,10 +8,10 @@
  * @returns The URL string with the appended search parameters.
  */
 export function urlWithSearchParams(url: URL, params: Array<[string, string]>) {
-    for (const param of params) {
-        url.searchParams.set(param[0], param[1]);
-    }
-    return url.toString();
+	for (const param of params) {
+		url.searchParams.set(param[0], param[1]);
+	}
+	return url.toString();
 }
 
 /**
@@ -22,7 +21,7 @@ export function urlWithSearchParams(url: URL, params: Array<[string, string]>) {
  * @returns The URL as a string with all search parameters cleared.
  */
 export function clearSearchParams(baseUrl: string) {
-    const url = new URL(baseUrl);
-    url.search = '';
-    return url.toString();
+	const url = new URL(baseUrl);
+	url.search = '';
+	return url.toString();
 }

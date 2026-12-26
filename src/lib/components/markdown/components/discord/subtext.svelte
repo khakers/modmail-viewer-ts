@@ -2,8 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { Tokens } from 'marked';
 
-	let { children, node }: { children: Snippet, node: Tokens.Code } = $props();
-
+	let { children, node }: { children: Snippet; node: Tokens.Code } = $props();
 </script>
 
 <small>
@@ -13,5 +12,4 @@
 </small>
 
 <style>
-
 </style>

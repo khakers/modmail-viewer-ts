@@ -14,7 +14,10 @@
 			<Card.Root>
 				<Card.Header>
 					<Card.Title
-						><a href={resolve('/(authenticated)/[[tenant]]/logs', { tenant: tenant.slug })}>{tenant.name}</a
+						><a
+							href={resolve('/(authenticated)/[[tenant]]/logs', {
+								tenant: tenant.slug
+							})}>{tenant.name}</a
 						></Card.Title
 					>
 					<Card.Description>{tenant.description}</Card.Description>

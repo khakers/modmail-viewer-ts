@@ -14,28 +14,13 @@ export interface ThreadPage {
 }
 
 export interface ThreadRepository {
-	findById(
-		tenant: TenantDefinition,
-		threadId: string
-	): Promise<ModmailThread | null>;
+	findById(tenant: TenantDefinition, threadId: string): Promise<ModmailThread | null>;
 
-	count(
-		tenant: TenantDefinition,
-		filter?: Filter<ModmailThread>
-	): Promise<number>;
+	count(tenant: TenantDefinition, filter?: Filter<ModmailThread>): Promise<number>;
 
-	list(
-		tenant: TenantDefinition,
-		params: ThreadListParams
-	): Promise<ThreadPage>;
+	list(tenant: TenantDefinition, params: ThreadListParams): Promise<ThreadPage>;
 
-	findForUser(
-		tenant: TenantDefinition,
-		userId: string
-	): Promise<ModmailThread[]>;
+	findForUser(tenant: TenantDefinition, userId: string): Promise<ModmailThread[]>;
 
-	findRelatedUsers(
-		tenant: TenantDefinition,
-		userId: string
-	): Promise<string[]>;
+	findRelatedUsers(tenant: TenantDefinition, userId: string): Promise<string[]>;
 }

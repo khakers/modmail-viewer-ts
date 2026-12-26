@@ -35,8 +35,8 @@ describe('TenantResolver', () => {
 			listByGuildIds: async () => []
 		} as unknown as TenantProvider;
 
-		expect(
-			await new TenantResolver(provider).resolve('selected', [], async () => false)
-		).toBe(selected);
+		expect(await new TenantResolver(provider).resolve('selected', [], async () => false)).toBe(
+			selected
+		);
 	});
 });

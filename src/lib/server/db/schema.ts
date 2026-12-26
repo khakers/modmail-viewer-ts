@@ -53,26 +53,33 @@ export const session = sqliteTable('session', {
 		.notNull()
 		.references(() => user.uid),
 	expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull(),
-	createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`)
+	createdAt: integer('created_at', { mode: 'timestamp' })
+		.notNull()
+		.default(sql`(unixepoch())`)
 });
 
 export type Session = typeof session.$inferSelect;
 
-export const sharedThreads = sqliteTable('shared_threads', {
-	id: text('uuid').primaryKey().$defaultFn(() => crypto.randomUUID()),
-	threadId: text('thread_id').notNull(),
-	tenantId: text('tenant_id').notNull(),
-	creatorDiscordUserId: text('creator_discord_user_id')
-		.notNull(),
-	expiresAt: integer('expires_at', { mode: 'timestamp' }),
-	createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(sql`(unixepoch())`),
-	requireAuthentication: integer({ mode: 'boolean' }).notNull(),
-	showInternalMessages: integer({ mode: 'boolean' }).notNull(),
-	showAnonymousSenderName: integer({ mode: 'boolean' }).notNull(),
-	showSystemMessages: integer({ mode: 'boolean' }).notNull(),
-	enabled: integer({ mode: 'boolean' }).notNull().default(true),
-}, (table) => [
-	index("thread_id_idx").on(table.threadId)
-])
+export const sharedThreads = sqliteTable(
+	'shared_threads',
+	{
+		id: text('uuid')
+			.primaryKey()
+			.$defaultFn(() => crypto.randomUUID()),
+		threadId: text('thread_id').notNull(),
+		tenantId: text('tenant_id').notNull(),
+		creatorDiscordUserId: text('creator_discord_user_id').notNull(),
+		expiresAt: integer('expires_at', { mode: 'timestamp' }),
+		createdAt: integer('created_at', { mode: 'timestamp' })
+			.notNull()
+			.default(sql`(unixepoch())`),
+		requireAuthentication: integer({ mode: 'boolean' }).notNull(),
+		showInternalMessages: integer({ mode: 'boolean' }).notNull(),
+		showAnonymousSenderName: integer({ mode: 'boolean' }).notNull(),
+		showSystemMessages: integer({ mode: 'boolean' }).notNull(),
+		enabled: integer({ mode: 'boolean' }).notNull().default(true)
+	},
+	(table) => [index('thread_id_idx').on(table.threadId)]
+);
 
 export type SharedThreads = typeof sharedThreads.$inferSelect;

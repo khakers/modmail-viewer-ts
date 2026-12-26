@@ -39,7 +39,9 @@
 			<ul class="ms-1">
 				{#each other as attachment (attachment.id)}
 					<li>
-						<a class="text-blue-500" href={attachment.url} target="_blank">{attachment.filename}</a>
+						<a class="text-blue-500" href={attachment.url} target="_blank"
+							>{attachment.filename}</a
+						>
 					</li>
 				{/each}
 			</ul>

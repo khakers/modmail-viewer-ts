@@ -58,7 +58,10 @@
 										onclick={async (event) => {
 											try {
 												event.preventDefault();
-												disableThreadShare({id: share.id, enabled: !share.enabled});
+												disableThreadShare({
+													id: share.id,
+													enabled: !share.enabled
+												});
 											} catch (error) {
 												console.error('Error toggling share', error);
 											}

@@ -5,7 +5,8 @@
 	import 'photoswipe/style.css';
 	import { onMount } from 'svelte';
 
-	let { imageAttachments }: { imageAttachments: Attachment[] | OpenModmailAttachment[] } = $props();
+	let { imageAttachments }: { imageAttachments: Attachment[] | OpenModmailAttachment[] } =
+		$props();
 
 	const galleryId = $props.id();
 

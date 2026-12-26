@@ -26,7 +26,10 @@ export const init: ServerInit = async () => {
 	logger.info({ version }, 'Server initializing');
 	if (!building) {
 		getTenantProvider();
-		const closeProvider = () => tenantProvider.close().catch((err) => logger.error({ err }, 'Failed to close tenant provider'));
+		const closeProvider = () =>
+			tenantProvider
+				.close()
+				.catch((err) => logger.error({ err }, 'Failed to close tenant provider'));
 		process.once('SIGTERM', closeProvider);
 		process.once('SIGINT', closeProvider);
 	}
@@ -173,10 +176,7 @@ const handleAuthentication: Handle = async ({ event, resolve }) => {
 			} catch (e) {
 				// if type is OAuth2RequestError
 				if (e instanceof OAuth2RequestError) {
-					logger.error(
-						{ err: e, user: session.discordUserId },
-						'Discord OAuth2 error'
-					);
+					logger.error({ err: e, user: session.discordUserId }, 'Discord OAuth2 error');
 					event.cookies.delete(auth.sessionCookieName, { path: '/' });
 
 					// return redirect to login page with error message
@@ -187,7 +187,7 @@ const handleAuthentication: Handle = async ({ event, resolve }) => {
 					return new Response(null, {
 						status: 307,
 						headers: {
-							'Location': redirectUrl,
+							Location: redirectUrl,
 							'Set-Cookie': `${auth.sessionCookieName}=; Path=/; Max-Age=0`
 						}
 					});
@@ -226,25 +226,28 @@ const handleInjectTenant: Handle = async ({ event, resolve }) => {
 				event.params.tenant
 					? undefined
 					: async (candidate) => {
-						if (!event.locals.discordAccessTokens || !event.locals.session) return false;
+							if (!event.locals.discordAccessTokens || !event.locals.session)
+								return false;
 
-						const discordApi =
-							event.locals.discordApiClient ??
-							CacheableDiscordApi.fromSession(event.locals.discordAccessTokens);
-						const guildUserInfo = await discordApi.getGuildUserInfo(candidate.guildId);
-						if (!guildUserInfo) return false;
+							const discordApi =
+								event.locals.discordApiClient ??
+								CacheableDiscordApi.fromSession(event.locals.discordAccessTokens);
+							const guildUserInfo = await discordApi.getGuildUserInfo(
+								candidate.guildId
+							);
+							if (!guildUserInfo) return false;
 
-						const permissionLevel = await tenantAuthorizationService.authorize(
-							candidate,
-							event.locals.session.discordUserId,
-							guildUserInfo.roles
-						);
-						if (permissionLevel !== undefined) {
-							resolvedPermissionLevel = permissionLevel;
-							return true;
+							const permissionLevel = await tenantAuthorizationService.authorize(
+								candidate,
+								event.locals.session.discordUserId,
+								guildUserInfo.roles
+							);
+							if (permissionLevel !== undefined) {
+								resolvedPermissionLevel = permissionLevel;
+								return true;
+							}
+							return false;
 						}
-						return false;
-					}
 			);
 			if (!tenant) {
 				logger.debug('The user does not have access to a configured tenant');

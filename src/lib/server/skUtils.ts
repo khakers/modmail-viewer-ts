@@ -1,4 +1,4 @@
-import { error as skError, type RequestEvent } from "@sveltejs/kit";
+import { error as skError, type RequestEvent } from '@sveltejs/kit';
 import { getRequestEvent } from '$app/server';
 
 /**
@@ -12,7 +12,7 @@ import { getRequestEvent } from '$app/server';
  * @param status - The HTTP status code to associate with the error.
  * @param message - A descriptive error message.
  * @param event - The RequestEvent containing details about the current request, including the requestId.
- * 
+ *
  * @throws {HttpError} This error instructs SvelteKit to initiate HTTP error handling.
  * @throws {Error} If the provided status is invalid (not between 400 and 599).
  */
@@ -21,10 +21,10 @@ export function error(status: number, message: string, event?: RequestEvent): ne
 		event = getRequestEvent();
 	}
 
-    const error: App.Error = {
-        message: message,
-        requestId: event.locals.requestId
-    }
+	const error: App.Error = {
+		message: message,
+		requestId: event.locals.requestId
+	};
 
-    skError(status, error)
+	skError(status, error);
 }

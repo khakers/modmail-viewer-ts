@@ -121,33 +121,30 @@ describe('createTenantProvider build-time safety', () => {
 		await tenantProvider.close();
 	});
 
-	it.each([
-		'TENANT_POSTGRES_URI',
-		'TENANT_SQLITE_PATH',
-		'TENANT_MONGO_CATALOG_URI'
-	] as const)('rejects unimplemented catalog variable %s', async (variable) => {
-		const { createTenantProvider } = await loadCreateTenantProvider({
-			building: false,
-			env: {
-				[variable]: 'configured-value'
-			}
-		});
-
-		expect(() => createTenantProvider()).toThrow(
-			`Tenant catalog is not implemented: ${variable}`
-		);
-	});
-
-	it('rejects multiple configured tenant catalogs', async () => {
-		const { createTenantProvider: createWithJsonAndPostgres } = await loadCreateTenantProvider(
-			{
+	it.each(['TENANT_POSTGRES_URI', 'TENANT_SQLITE_PATH', 'TENANT_MONGO_CATALOG_URI'] as const)(
+		'rejects unimplemented catalog variable %s',
+		async (variable) => {
+			const { createTenantProvider } = await loadCreateTenantProvider({
 				building: false,
 				env: {
-					TENANT_JSON: '/tmp/tenants.json',
-					TENANT_POSTGRES_URI: 'postgres://localhost/tenants'
+					[variable]: 'configured-value'
 				}
+			});
+
+			expect(() => createTenantProvider()).toThrow(
+				`Tenant catalog is not implemented: ${variable}`
+			);
+		}
+	);
+
+	it('rejects multiple configured tenant catalogs', async () => {
+		const { createTenantProvider: createWithJsonAndPostgres } = await loadCreateTenantProvider({
+			building: false,
+			env: {
+				TENANT_JSON: '/tmp/tenants.json',
+				TENANT_POSTGRES_URI: 'postgres://localhost/tenants'
 			}
-		);
+		});
 
 		expect(() => createWithJsonAndPostgres()).toThrow(
 			'Multiple tenant catalogs configured: TENANT_JSON, TENANT_POSTGRES_URI'
