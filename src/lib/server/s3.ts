@@ -15,7 +15,7 @@ import { S3mini } from 's3mini';
 const presigned =
 	!building && (pub.PUBLIC_S3_PRESIGNED === 'true' || pub.PUBLIC_S3_PRESIGNED === 'TRUE');
 
-const s3Endpoint = new URL(pub.PUBLIC_S3_URL ?? 'http://localhost');
+const s3Endpoint = new URL(pub.PUBLIC_S3_URL || 'http://localhost');
 
 const presigned_object_duration = 24 * 60 * 60;
 

@@ -1,11 +1,11 @@
+import { OAuth2RequestError } from 'arctic';
 import { discord, getDiscordRefreshToken, purgeRefreshToken, updateAccessToken } from './auth';
 import { logger } from '$lib/logger';
 import { Cacheable } from 'cacheable';
-import { env } from '$env/dynamic/private';
-import { DISCORD_API_URL } from '$env/static/private';
 import { addMinutes, isAfter, isPast } from 'date-fns';
 import { sha256HashString } from '$lib/server/hash';
 import { coalesceAsync } from '$lib/server/coaleseAsync';
+import { discordConfig } from '$lib/server/discord-config';
 
 export type DiscordUser = {
 	id: string;
@@ -65,12 +65,6 @@ interface DiscordToken {
 	accessToken: string;
 	accessTokenExpiresAt: Date;
 }
-
-const options = {
-	ttl: '5m',
-	stats: true,
-	namespace: 'discord-api'
-};
 
 const cache = new Cacheable({
 	namespace: 'discordAPI'
@@ -135,16 +129,7 @@ function isThisEndpointRateLimited(endpoint: string): boolean {
 	return false; // Not rate limited
 }
 
-// Discord API endpoint
-// if env.DISCORD_API_URL is set, use that as the API endpoint
-// otherwise use DISCORD_API_URL
-// otherwise use https://discord.com/api/v10
-const API_ENDPOINT =
-	env.DISCORD_API_URL === undefined || env.DISCORD_API_URL === ''
-		? DISCORD_API_URL === undefined || env.DISCORD_API_URL === ''
-			? 'https://discord.com/api/v10'
-			: DISCORD_API_URL
-		: env.DISCORD_API_URL; // Use the environment variable if provided, otherwise default to Discord's API v10
+const API_ENDPOINT = discordConfig.apiUrl;
 
 logger.trace({ API_ENDPOINT }, 'Using Discord API endpoint');
 
@@ -155,7 +140,11 @@ export class DiscordApi {
 		this.discordToken = token;
 	}
 
-	static fromSession(session: { uid: string; accessToken: string; accessTokenExpiresAt: Date }) {
+	static fromSession(session: {
+		uid: string | undefined;
+		accessToken: string;
+		accessTokenExpiresAt: Date;
+	}) {
 		// Create an instance of DiscordApi from a session object
 		return new DiscordApi({
 			uid: session.uid,
@@ -196,19 +185,38 @@ export class DiscordApi {
 				);
 			} catch (err) {
 				// This is a temporary solution to handle refresh token invalid_grant errors and any other refresh error that might occur.
-				// 
+				//
 				try {
 					await purgeRefreshToken(this.discordToken.uid);
 				} catch (purgeErr) {
-					throw new AggregateError([err, purgeErr], 'encountered an error trying to purge refresh token after failed refresh attempt');
+					throw new AggregateError(
+						[err, purgeErr],
+						'encountered an error trying to purge refresh token after failed refresh attempt',
+						{ cause: purgeErr }
+					);
 				}
-				throw err
+				if (err instanceof OAuth2RequestError) {
+					throw err;
+				}
+				throw new Error('Discord access token refresh failed', { cause: err });
 			}
+		}
+	}
+
+	private assertAccessTokenIsAllowed(): void {
+		if (
+			this.discordToken.accessToken.startsWith('mock-access-token:') &&
+			!discordConfig.mockEnabled
+		) {
+			throw new Error(
+				'Mock Discord access tokens are only valid when Discord mock mode is enabled'
+			);
 		}
 	}
 
 	async getDiscordUser(): Promise<DiscordUser> {
 		await this.checkTokenRefresh();
+		this.assertAccessTokenIsAllowed();
 
 		if (
 			isThisEndpointRateLimited(
@@ -260,12 +268,13 @@ export class DiscordApi {
 	 *
 	 * @throws Error if the provided guildId is empty or invalid.
 	 */
-	async getGuildUserInfo(guildId: string): Promise<GuildMember> {
+	async getGuildUserInfo(guildId: string): Promise<GuildMember | undefined> {
 		logger.trace(
 			{ guildId },
 			`Fetching guild user info for guild ${guildId} with cacheable Discord API`
 		);
 		await this.checkTokenRefresh();
+		this.assertAccessTokenIsAllowed();
 
 		if (!guildId) {
 			throw new Error('Guild ID is required');
@@ -291,6 +300,7 @@ export class DiscordApi {
 		trackLimit(response, `/users/@me/guilds/${guildId}/member`);
 
 		if (!response.ok) {
+			if (response.status === 404) return undefined;
 			if (response.status === 429) {
 				// Unauthorized, token might be invalid or expired
 				logger.warn(
@@ -318,6 +328,7 @@ export class DiscordApi {
 
 	async getUserGuilds(): Promise<Array<PartialGuild>> {
 		await this.checkTokenRefresh();
+		this.assertAccessTokenIsAllowed();
 
 		if (
 			isThisEndpointRateLimited(
@@ -381,6 +392,16 @@ export class CacheableDiscordApi {
 		});
 	}
 
+	private async getCached<T>(key: string): Promise<T | undefined> {
+		if (discordConfig.cacheTtl === 0) return undefined;
+		return cache.get<T>(key);
+	}
+
+	private async setCached<T>(key: string, value: T): Promise<void> {
+		if (discordConfig.cacheTtl === 0) return;
+		await cache.set(key, value, discordConfig.cacheTtl);
+	}
+
 	async getDiscordUser(): Promise<DiscordUser> {
 		const log = logger.child({
 			method: 'CacheableDiscordApi#getDiscordUser'
@@ -397,14 +418,14 @@ export class CacheableDiscordApi {
 			if (response === undefined) {
 				throw new Error('received undefined response from discord api');
 			}
-			await cache.set('getDiscordUser::' + sha256HashString(response.id), response, '10m');
+			await this.setCached('getDiscordUser::' + sha256HashString(response.id), response);
 
 			return response;
 		}
 
 		const key = 'getDiscordUser::' + sha256HashString(this.discordToken.uid);
 
-		let response = await cache.get<DiscordUser>(key);
+		let response = await this.getCached<DiscordUser>(key);
 
 		if (response === undefined) {
 			log.trace({ key }, 'cache miss');
@@ -415,7 +436,7 @@ export class CacheableDiscordApi {
 				async () => {
 					response = await this.DiscordAPI.getDiscordUser();
 
-					await cache.set(key, response, '10m');
+					await this.setCached(key, response);
 
 					return response;
 				}
@@ -427,7 +448,7 @@ export class CacheableDiscordApi {
 		return response;
 	}
 
-	async getGuildUserInfo(guildId: string): Promise<GuildMember> {
+	async getGuildUserInfo(guildId: string): Promise<GuildMember | undefined> {
 		const log = logger.child({
 			method: 'CacheableDiscordApi#getGuildUserInfo',
 			guildId: guildId
@@ -443,20 +464,21 @@ export class CacheableDiscordApi {
 			return response;
 		}
 
-		const key = 'getGuildUserInfo::' + sha256HashString(this.discordToken.uid + guildId);
+		const key = 'getGuildUserInfo::' + sha256HashString(`${this.discordToken.uid}:${guildId}`);
 
-		let response = await cache.get<GuildMember>(key);
+		let response = await this.getCached<GuildMember>(key);
 
 		if (response === undefined) {
 			log.trace({ key }, 'cache miss');
 
-			// we coalesce with the token since within the space any duplicates will happen we know the token but not necessarily the uid
+			// we coalesce with the token and guildId since concurrent lookups span multiple guilds
 			response = await coalesceAsync(
-				'discordApi::getGuildUserInfo' + sha256HashString(this.discordToken.accessToken),
+				'discordApi::getGuildUserInfo::' +
+					sha256HashString(`${this.discordToken.accessToken}:${guildId}`),
 				async () => {
 					response = await this.DiscordAPI.getGuildUserInfo(guildId);
 
-					await cache.set(key, response, '10m');
+					if (response) await this.setCached(key, response);
 
 					return response;
 				}
@@ -480,7 +502,7 @@ export class CacheableDiscordApi {
 
 		const key = 'getUserGuilds::' + sha256HashString(this.discordToken.uid);
 
-		let response = await cache.get<Array<PartialGuild>>(key);
+		let response = await this.getCached<Array<PartialGuild>>(key);
 
 		if (response === undefined) {
 			log.trace({ key }, 'cache miss');
@@ -491,7 +513,7 @@ export class CacheableDiscordApi {
 				async () => {
 					response = await this.DiscordAPI.getUserGuilds();
 
-					await cache.set(key, response, '10m');
+					await this.setCached(key, response);
 
 					return response;
 				}

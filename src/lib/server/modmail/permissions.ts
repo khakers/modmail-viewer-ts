@@ -9,12 +9,12 @@ export type config = {
     main_category_id: Long;
     plugins?: string[];
     level_permissions: {
-        OWNER?: string[];
-        ADMINISTRATOR?: string[];
-        MODERATOR?: string[];
-        SUPPORTER?: string[];
-        REGULAR?: string[];
-        ANYONE?: string[];
+        OWNER?: (string | number)[];
+        ADMINISTRATOR?: (string | number)[];
+        MODERATOR?: (string | number)[];
+        SUPPORTER?: (string | number)[];
+        REGULAR?: (string | number)[];
+        ANYONE?: (string | number)[];
     }
 };
 
@@ -32,7 +32,7 @@ export function getPermisionOrdinal(level: PermissionLevel): number {
 }
 
 
-    
+
 
 export async function getModmailPermissions(client: Db, botId: string): Promise<config["level_permissions"]> {
     const collection = client.collection("config");
@@ -42,13 +42,13 @@ export async function getModmailPermissions(client: Db, botId: string): Promise<
         return {};
     }
 
-    return config.level_permissions || []; // Return the permissions array or an empty array if undefined
+    return config.level_permissions ?? {}; // Return the permissions map or an empty object if undefined
 }
 
 export function getUserPermissionLevel(permissions: Partial<config["level_permissions"]>, userId: string, roles: string[] | undefined): PermissionLevel {
     // Check if any of the user or role ids match any of the permission level ids in descending order of hierarchy
     // return the highest level of permission that matches the user
-    
+
     if ((Array.isArray(permissions.OWNER) && permissions.OWNER.includes(userId))) {
         return "OWNER";
     }

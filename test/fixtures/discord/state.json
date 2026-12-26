@@ -1,0 +1,208 @@
+{
+	"users": {
+		"9000000000000101": {
+			"id": "9000000000000101",
+			"username": "acme-owner",
+			"discriminator": "0001",
+			"global_name": "Acme Owner",
+			"avatar": "acme-owner",
+			"public_flags": 0
+		},
+		"9000000000000102": {
+			"id": "9000000000000102",
+			"username": "support-lead",
+			"discriminator": "0002",
+			"global_name": "Support Lead",
+			"avatar": "support-lead",
+			"public_flags": 0
+		},
+		"9000000000000103": {
+			"id": "9000000000000103",
+			"username": "community-member",
+			"discriminator": "0003",
+			"global_name": "Community Member",
+			"avatar": "community-member",
+			"public_flags": 0
+		},
+		"9000000000000104": {
+			"id": "9000000000000104",
+			"username": "no-guild-user",
+			"discriminator": "0004",
+			"global_name": "No Guild User",
+			"avatar": "no-guild-user",
+			"public_flags": 0
+		}
+	},
+	"guilds": {
+		"700000000000000001": {
+			"guild": {
+				"id": "700000000000000001",
+				"name": "Acme & Sons Support",
+				"icon": "acme",
+				"banner": "acme",
+				"owner": true,
+				"permissions": "0",
+				"features": []
+			},
+			"roles": [
+				{
+					"id": "700000000000000001-admin",
+					"name": "Administrator",
+					"position": 3,
+					"permissions": "8"
+				},
+				{
+					"id": "700000000000000001-moderator",
+					"name": "Moderator",
+					"position": 2,
+					"permissions": "0"
+				},
+				{
+					"id": "700000000000000001-supporter",
+					"name": "Supporter",
+					"position": 1,
+					"permissions": "0"
+				}
+			]
+		},
+		"700000000000000002": {
+			"guild": {
+				"id": "700000000000000002",
+				"name": "Q",
+				"icon": "q",
+				"banner": "q",
+				"owner": false,
+				"permissions": "0",
+				"features": []
+			},
+			"roles": [
+				{
+					"id": "700000000000000002-admin",
+					"name": "Administrator",
+					"position": 3,
+					"permissions": "8"
+				},
+				{
+					"id": "700000000000000002-moderator",
+					"name": "Moderator",
+					"position": 2,
+					"permissions": "0"
+				},
+				{
+					"id": "700000000000000002-supporter",
+					"name": "Supporter",
+					"position": 1,
+					"permissions": "0"
+				}
+			]
+		},
+		"700000000000000003": {
+			"guild": {
+				"id": "700000000000000003",
+				"name": "Experimental Society",
+				"icon": "society",
+				"banner": "society",
+				"owner": false,
+				"permissions": "0",
+				"features": []
+			},
+			"roles": [
+				{
+					"id": "700000000000000003-admin",
+					"name": "Administrator",
+					"position": 3,
+					"permissions": "8"
+				},
+				{
+					"id": "700000000000000003-moderator",
+					"name": "Moderator",
+					"position": 2,
+					"permissions": "0"
+				},
+				{
+					"id": "700000000000000003-supporter",
+					"name": "Supporter",
+					"position": 1,
+					"permissions": "0"
+				}
+			]
+		},
+		"700000000000000004": {
+			"guild": {
+				"id": "700000000000000004",
+				"name": "Pixel Harbor Community",
+				"icon": "pixel-harbor",
+				"banner": "pixel-harbor",
+				"owner": false,
+				"permissions": "0",
+				"features": []
+			},
+			"roles": [
+				{
+					"id": "700000000000000004-admin",
+					"name": "Administrator",
+					"position": 3,
+					"permissions": "8"
+				},
+				{
+					"id": "700000000000000004-moderator",
+					"name": "Moderator",
+					"position": 2,
+					"permissions": "0"
+				},
+				{
+					"id": "700000000000000004-supporter",
+					"name": "Supporter",
+					"position": 1,
+					"permissions": "0"
+				}
+			]
+		},
+		"700000000000000005": {
+			"guild": {
+				"id": "700000000000000005",
+				"name": "Northstar Enterprise",
+				"icon": "northstar",
+				"banner": "northstar",
+				"owner": false,
+				"permissions": "0",
+				"features": []
+			},
+			"roles": [
+				{
+					"id": "700000000000000005-admin",
+					"name": "Administrator",
+					"position": 3,
+					"permissions": "8"
+				},
+				{
+					"id": "700000000000000005-moderator",
+					"name": "Moderator",
+					"position": 2,
+					"permissions": "0"
+				},
+				{
+					"id": "700000000000000005-supporter",
+					"name": "Supporter",
+					"position": 1,
+					"permissions": "0"
+				}
+			]
+		}
+	},
+	"memberships": {
+		"9000000000000101": {
+			"700000000000000001": { "roles": [], "nick": "Acme Owner" }
+		},
+		"9000000000000102": {
+			"700000000000000001": { "roles": ["700000000000000001-moderator"] },
+			"700000000000000002": { "roles": ["700000000000000002-supporter"] },
+			"700000000000000004": { "roles": ["700000000000000004-admin"] }
+		},
+		"9000000000000103": {
+			"700000000000000001": { "roles": [] }
+		},
+		"9000000000000104": {}
+	},
+	"defaultLoginUserId": "9000000000000101"
+}

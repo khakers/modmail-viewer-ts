@@ -1,0 +1,33 @@
+{
+    "_id": {
+        "$oid": "6369e733a7d45da955a73ee8"
+    },
+    "bot_id": 503283937976778762,
+    "log_channel_id": 1039410728068722710,
+    "main_category_id": 1039410726655229973,
+    "level_permissions": {
+        "REGULAR": [
+            -1
+        ],
+        "OWNER": [
+            "184473972446986240",
+            "947288679527886918"
+        ]
+    },
+    "snippets": {
+        "hey": "hello there 🙂",
+        "test-snippet": "big old test snippet\n> dsklgaj\n``` \nno \nno\n``",
+        "test": "test snippet\n> asd\n> asjfhk\nE",
+        "potato": "\"alksdfjgklg\n> asfglj\n> sad\nE\""
+    },
+    "aliases": {
+        "movenreply": "\"move admin-category\" && \"reply Thanks for reaching out to the admins\""
+    },
+    "blocked": {
+        "564654321321231324": "by khakers#1754 until <t:1674188950:f>.",
+        "214545642346543245": "by khakers#1754 until <t:1674188950:f>.",
+        "543213153432432132": "by khakers#1754 until <t:1674188950:f>.",
+        "324534541301324234": "by khakers#1754 until <t:1674188950:f>.",
+        "352432489453456375": "by khakers#1754 until <t:1674188950:f>."
+    }
+}

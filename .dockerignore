@@ -17,6 +17,8 @@ Allowlist
 !vite.config.ts
 !.env.production
 !fixSourcemaps.cjs
+!test
+!test/**
 
 !.git
 

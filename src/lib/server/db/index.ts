@@ -1,10 +1,9 @@
-import { drizzle } from 'drizzle-orm/better-sqlite3';
+import { building } from '$app/environment';
+import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import Database from 'better-sqlite3';
 import * as schema from './schema';
 import { env } from '$env/dynamic/private';
 
-const databaseUrl = !env.DATABASE_URL ? 'sqlite:./db.sqlite' : process.env.DATABASE_URL;
-
-const client = new Database(env.DATABASE_URL);
-
-export const db = drizzle(client, { schema });
+export const db: BetterSQLite3Database<typeof schema> = building
+	? (undefined as unknown as BetterSQLite3Database<typeof schema>)
+	: drizzle(new Database(env.DATABASE_URL), { schema });

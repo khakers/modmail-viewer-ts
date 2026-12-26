@@ -1,0 +1,42 @@
+[
+  {
+    "id": "acme-support",
+    "slug": "acme",
+    "database_name": "modmail_fixture_acme",
+    "config_path": "tenants/acme/config.json",
+    "logs_path": "tenants/acme/logs.jsonl",
+    "thread_count": 8
+  },
+  {
+    "id": "short",
+    "slug": "short",
+    "database_name": "modmail_fixture_short",
+    "config_path": "tenants/short/config.json",
+    "logs_path": "tenants/short/logs.jsonl",
+    "thread_count": 14
+  },
+  {
+    "id": "international-society",
+    "slug": "experimental-society",
+    "database_name": "modmail_fixture_society",
+    "config_path": "tenants/experimental-society/config.json",
+    "logs_path": "tenants/experimental-society/logs.jsonl",
+    "thread_count": 36
+  },
+  {
+    "id": "pixel-harbor",
+    "slug": "pixel-harbor",
+    "database_name": "modmail_fixture_pixel_harbor",
+    "config_path": "tenants/pixel-harbor/config.json",
+    "logs_path": "tenants/pixel-harbor/logs.jsonl",
+    "thread_count": 120
+  },
+  {
+    "id": "northstar-enterprise",
+    "slug": "northstar-enterprise",
+    "database_name": "modmail_fixture_northstar",
+    "config_path": "tenants/northstar-enterprise/config.json",
+    "logs_path": "tenants/northstar-enterprise/logs.jsonl",
+    "thread_count": 320
+  }
+]

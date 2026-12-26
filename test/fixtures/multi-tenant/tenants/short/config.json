@@ -1,0 +1,39 @@
+{
+  "_id": {
+    "$oid": "650000000000000000000002"
+  },
+  "bot_id": {
+    "$numberLong": "710000000000000002"
+  },
+  "log_channel_id": {
+    "$numberLong": "720000000000000002"
+  },
+  "main_category_id": {
+    "$numberLong": "730000000000000002"
+  },
+  "level_permissions": {
+    "OWNER": [
+      "9000000000000201"
+    ],
+    "ADMINISTRATOR": [
+      "700000000000000002-admin"
+    ],
+    "MODERATOR": [
+      "700000000000000002-moderator"
+    ],
+    "SUPPORTER": [
+      "700000000000000002-supporter"
+    ],
+    "REGULAR": [
+      -1
+    ]
+  },
+  "snippets": {
+    "welcome": "Welcome to Q!",
+    "status": "Thanks for contacting the fictional support team. We will follow up shortly."
+  },
+  "aliases": {
+    "close": "\"close Resolved by the support team\""
+  },
+  "blocked": {}
+}

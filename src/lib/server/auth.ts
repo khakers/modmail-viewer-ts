@@ -8,6 +8,7 @@ import { env } from '$env/dynamic/private';
 import { logger } from '$lib/logger';
 import { addDays, isPast, subDays } from 'date-fns';
 import { sha256HashString } from './hash';
+import { discordConfig } from './discord-config';
 
 // TODO verify these environment variables are set at start
 export const discord = new Discord(
@@ -15,8 +16,6 @@ export const discord = new Discord(
 	env.DISCORD_CLIENT_SECRET,
 	env.OAUTH_REDIRECT_URI
 );
-
-class SessionHandler {}
 
 export const sessionCookieName = 'auth-session';
 
@@ -59,7 +58,7 @@ export async function getDiscordRefreshToken(uid: string) {
 		.from(table.user)
 		.where(eq(table.user.uid, uid));
 
-	return result.token;
+	return result?.token;
 }
 
 export async function createSession(token: string, discordTokens: table.User) {
@@ -77,17 +76,19 @@ export async function createSession(token: string, discordTokens: table.User) {
 		.where(eq(table.user.uid, discordTokens.uid));
 	logger.trace({ exists: existingToken }, 'identifying user');
 	if (existingToken) {
-		try {
-			await discord.revokeToken(existingToken.refreshToken);
-			logger.trace(
-				{ uid: discordTokens.uid },
-				'revoked existing refresh token when creating new client session'
-			);
-		} catch (e) {
-			logger.error(
-				{ uid: discordTokens.uid, err: e },
-				'failed to revoke token while setting'
-			);
+		if (!discordConfig.mockEnabled) {
+			try {
+				await discord.revokeToken(existingToken.refreshToken);
+				logger.trace(
+					{ uid: discordTokens.uid },
+					'revoked existing refresh token when creating new client session'
+				);
+			} catch (e) {
+				logger.error(
+					{ uid: discordTokens.uid, err: e },
+					'failed to revoke token while setting'
+				);
+			}
 		}
 		await db.update(table.user).set(discordTokens).where(eq(table.user.uid, discordTokens.uid));
 	} else {
@@ -211,10 +212,12 @@ export async function invalidateAllSessions(uid: string) {
 		.where(eq(table.user.uid, uid));
 
 	logger.trace({ deleted }, 'invalidated sessions');
-	try {
-		await discord.revokeToken(result?.refreshToken);
-	} catch (e) {
-		logger.error({ err: e }, 'Refresh token revocation failed');
+	if (result?.refreshToken) {
+		try {
+			await discord.revokeToken(result.refreshToken);
+		} catch (e) {
+			logger.error({ err: e }, 'Refresh token revocation failed');
+		}
 	}
 }
 
