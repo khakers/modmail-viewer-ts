@@ -1,3 +1,7 @@
+import adapter from '@sveltejs/adapter-node';
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
+import * as child_process from 'node:child_process';
+
 /// <reference types="vitest/config" />
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import { svelteTesting } from '@testing-library/svelte/vite';
@@ -53,7 +57,22 @@ export default defineConfig({
 		lucidePreprocess(),
 		tailwindcss(),
 		devtoolsJson(),
-		sveltekit(),
+		sveltekit({
+			preprocess: vitePreprocess(),
+			compilerOptions: { experimental: { async: true } },
+			prerender: { entries: [] },
+			adapter: adapter(),
+			// csp: {
+			// 	directives: {
+			// 		'script-src': ['self'],
+			// 		'media-src': ['self', "cdn.discordapp.com", "media.discordapp.com"],
+			// 	},
+			// },
+			version: {
+				name: child_process.execSync('git rev-parse HEAD').toString().trim()
+			},
+			experimental: { remoteFunctions: true }
+		}),
 		msw(),
 		paraglideVitePlugin({
 			project: './project.inlang',
