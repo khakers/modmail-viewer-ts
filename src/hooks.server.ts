@@ -1,8 +1,15 @@
+import { redirect } from '@sveltejs/kit';
 import * as auth from '$lib/server/auth.js';
-import { type Handle, type HandleServerError, redirect, type ServerInit } from '@sveltejs/kit';
 import { paraglideMiddleware } from '$lib/paraglide/server';
 import { context, baseLogger, logger } from '$lib/logger';
-import { sequence } from '@sveltejs/kit/hooks';
+
+import {
+	sequence,
+	type Handle,
+	type HandleServerError,
+	type ServerInit
+} from '@sveltejs/kit/hooks';
+
 import { CacheableDiscordApi } from '$lib/server/discord';
 import { error } from '$lib/server/skUtils';
 import { TenantResolver } from '$lib/server/tenancy/tenantResolver';
