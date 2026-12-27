@@ -14,6 +14,7 @@ import { CacheableDiscordApi } from '#lib/server/discord.ts';
 import { error } from '#lib/server/skUtils.ts';
 import { TenantResolver } from '#lib/server/tenancy/tenantResolver.ts';
 import { getTenantProvider, tenantProvider } from '#lib/server/tenancy/createTenantProvider.ts';
+import { isDiscordGuildAdministrator } from '#lib/server/modmail/permissions.ts';
 import { tenantAuthorizationService } from '#lib/server/tenancy/tenantAuthorizationService.ts';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
@@ -241,10 +242,14 @@ const handleInjectTenant: Handle = async ({ event, resolve }) => {
 							);
 							if (!guildUserInfo) return false;
 
+							const userGuild = event.locals.user.guilds.find(
+								(guild) => guild.id === candidate.guildId
+							);
 							const permissionLevel = await tenantAuthorizationService.authorize(
 								candidate,
 								event.locals.session.discordUserId,
-								guildUserInfo.roles
+								guildUserInfo.roles,
+								{ isGuildAdmin: isDiscordGuildAdministrator(userGuild) }
 							);
 							if (permissionLevel !== undefined) {
 								resolvedPermissionLevel = permissionLevel;
@@ -327,10 +332,14 @@ const handleTenancyAuthorization: Handle = async ({ event, resolve }) => {
 				return error(403, 'You do not have access to this tenant', event);
 			}
 
+			const userGuild = event.locals.user?.guilds.find(
+				(guild) => guild.id === tenantServerId
+			);
 			const permissionLevel = await tenantAuthorizationService.authorize(
 				tenantContext.tenant,
 				event.locals.session.discordUserId,
-				userGuildInfo.roles
+				userGuildInfo.roles,
+				{ isGuildAdmin: isDiscordGuildAdministrator(userGuild) }
 			);
 
 			logger.trace({ permissionLevel }, 'Determined user permission level for tenant');

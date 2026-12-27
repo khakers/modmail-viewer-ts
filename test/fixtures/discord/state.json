@@ -35,12 +35,13 @@
 	},
 	"guilds": {
 		"700000000000000001": {
+			"ownerId": "9000000000000101",
 			"guild": {
 				"id": "700000000000000001",
 				"name": "Acme & Sons Support",
 				"icon": "acme",
 				"banner": "acme",
-				"owner": true,
+				"owner": false,
 				"permissions": "0",
 				"features": []
 			},

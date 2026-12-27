@@ -18,12 +18,14 @@ export type MockDiscordRole = {
 export type MockDiscordGuild = {
 	guild: PartialGuild;
 	roles: MockDiscordRole[];
+	ownerId?: string;
 };
 
 export type MockGuildMembership = {
 	roles: string[];
 	nick?: string;
 	joined_at?: string;
+	owner?: boolean;
 };
 
 export type MockDiscordState = {

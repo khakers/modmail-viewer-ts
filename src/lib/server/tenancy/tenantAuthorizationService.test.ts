@@ -13,12 +13,11 @@ const tenant = (suffix: string): TenantDefinition => ({
 });
 
 type PermissionMap = {
-	OWNER?: string[];
-	ADMINISTRATOR?: string[];
-	MODERATOR?: string[];
-	SUPPORTER?: string[];
-	REGULAR?: string[];
-	ANYONE?: string[];
+	OWNER?: (string | number | Long)[];
+	ADMINISTRATOR?: (string | number | Long)[];
+	MODERATOR?: (string | number | Long)[];
+	SUPPORTER?: (string | number | Long)[];
+	REGULAR?: (string | number | Long)[];
 };
 
 function providerFor(
@@ -107,23 +106,60 @@ describe('DefaultTenantAuthorizationService', () => {
 		expect(await service.authorize(definition, 'supporter-user', [])).toBe('SUPPORTER');
 	});
 
-	it('returns only supported access levels and denies regular, anyone, empty, and unknown access', async () => {
+	it('returns only supported access levels and denies regular, empty, and unknown access', async () => {
 		const { provider } = providerFor({
-			REGULAR: ['regular-role'],
-			ANYONE: ['anyone-role']
+			REGULAR: ['regular-role', -1]
 		});
 		const service = new DefaultTenantAuthorizationService(provider);
 
 		await expect(
 			service.authorize(tenant('regular'), 'user', ['regular-role'])
 		).resolves.toBeUndefined();
-		await expect(
-			service.authorize(tenant('regular'), 'user', ['anyone-role'])
-		).resolves.toBeUndefined();
 		await expect(service.authorize(tenant('regular'), 'user', [])).resolves.toBeUndefined();
 		await expect(
 			service.authorize(tenant('regular'), 'unknown', ['unexpected-role'])
 		).resolves.toBeUndefined();
+	});
+
+	it('supports -1 wildcards for supported levels and normalizes legacy Long IDs', async () => {
+		const { provider: wildcardProvider } = providerFor({ SUPPORTER: [-1] });
+		const wildcardService = new DefaultTenantAuthorizationService(wildcardProvider);
+		expect(await wildcardService.authorize(tenant('wildcard'), 'any-user', [])).toBe(
+			'SUPPORTER'
+		);
+
+		const { provider: longProvider } = providerFor({
+			OWNER: [Long.fromString('9000000000000101')],
+			MODERATOR: [Long.fromString('760000000000001002')]
+		});
+		const longService = new DefaultTenantAuthorizationService(longProvider);
+		expect(await longService.authorize(tenant('long'), '9000000000000101', [])).toBe('OWNER');
+		expect(await longService.authorize(tenant('long'), 'other', ['760000000000001002'])).toBe(
+			'MODERATOR'
+		);
+	});
+
+	it('grants ADMINISTRATOR to Discord guild admins while preserving OWNER precedence', async () => {
+		const { provider: emptyProvider } = providerFor({});
+		const emptyService = new DefaultTenantAuthorizationService(emptyProvider);
+		expect(
+			await emptyService.authorize(tenant('guild-admin-empty'), 'admin-user', [], {
+				isGuildAdmin: true
+			})
+		).toBe('ADMINISTRATOR');
+
+		const { provider: ownerProvider } = providerFor({ OWNER: ['owner-user'] });
+		const ownerService = new DefaultTenantAuthorizationService(ownerProvider);
+		expect(
+			await ownerService.authorize(tenant('guild-admin-owner'), 'owner-user', [], {
+				isGuildAdmin: true
+			})
+		).toBe('OWNER');
+		expect(
+			await ownerService.authorize(tenant('guild-admin-owner'), 'other-admin', [], {
+				isGuildAdmin: true
+			})
+		).toBe('ADMINISTRATOR');
 	});
 
 	it('supports moderator and supporter role access without accepting arbitrary role values', async () => {

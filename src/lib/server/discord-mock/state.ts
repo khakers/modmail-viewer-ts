@@ -116,7 +116,23 @@ export class DiscordMockStateStore implements MockDiscordStateStore {
 		const memberships = this.state.memberships[userId] ?? {};
 		return Object.keys(memberships)
 			.filter((guildId) => this.state.guilds[guildId])
-			.map((guildId) => clone(this.state.guilds[guildId].guild));
+			.map((guildId) => {
+				const guildEntry = this.state.guilds[guildId];
+				const membership = memberships[guildId];
+				const isOwner = guildEntry.ownerId === userId || membership.owner === true;
+				const rolePermissionsById = new Map(
+					guildEntry.roles.map((role) => [role.id, BigInt(role.permissions ?? '0')])
+				);
+				let permissions = BigInt(guildEntry.guild.permissions ?? '0');
+				for (const roleId of membership.roles) {
+					permissions |= rolePermissionsById.get(roleId) ?? 0n;
+				}
+				return {
+					...clone(guildEntry.guild),
+					owner: isOwner,
+					permissions: permissions.toString()
+				};
+			});
 	}
 
 	async getMembership(userId: string, guildId: string): Promise<MockGuildMembership | undefined> {

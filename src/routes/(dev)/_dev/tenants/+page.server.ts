@@ -1,19 +1,21 @@
 import type { PageServerLoad } from './$types';
-import { logger } from '#lib/logger.ts';
-import { getUserPermissionLevel } from '#lib/server/modmail/permissions.ts';
-import { CacheableDiscordApi } from '#lib/server/discord.ts';
+import type pino from 'pino';
+import {
+	getUserPermissionLevel,
+	isDiscordGuildAdministrator
+} from '#lib/server/modmail/permissions.ts';
+import { CacheableDiscordApi, type PartialGuild } from '#lib/server/discord.ts';
 import { error } from '#lib/server/skUtils.ts';
 import { tenantProvider } from '#lib/server/tenancy/createTenantProvider.ts';
 import type { TenantDefinition, TenantPermissionLevel } from '#lib/server/tenancy/types.ts';
 import { Long } from 'mongodb';
 
 type PermissionConfig = {
-	OWNER?: (string | number)[];
-	ADMINISTRATOR?: (string | number)[];
-	MODERATOR?: (string | number)[];
-	SUPPORTER?: (string | number)[];
-	REGULAR?: (string | number)[];
-	ANYONE?: (string | number)[];
+	OWNER?: (string | number | Long)[];
+	ADMINISTRATOR?: (string | number | Long)[];
+	MODERATOR?: (string | number | Long)[];
+	SUPPORTER?: (string | number | Long)[];
+	REGULAR?: (string | number | Long)[];
 };
 
 type StoredPermissionConfig = {
@@ -21,14 +23,7 @@ type StoredPermissionConfig = {
 	level_permissions?: PermissionConfig;
 };
 
-const permissionLevels = [
-	'OWNER',
-	'ADMINISTRATOR',
-	'MODERATOR',
-	'SUPPORTER',
-	'REGULAR',
-	'ANYONE'
-] as const;
+const permissionLevels = ['OWNER', 'ADMINISTRATOR', 'MODERATOR', 'SUPPORTER', 'REGULAR'] as const;
 
 function toTenantPermissionLevel(
 	level: ReturnType<typeof getUserPermissionLevel>
@@ -77,7 +72,9 @@ async function loadPermissionConfigs(tenant: TenantDefinition) {
 			? Object.fromEntries(
 					permissionLevels.map((level) => [
 						level,
-						document.level_permissions?.[level] ?? []
+						(document.level_permissions?.[level] ?? []).map((entry) =>
+							Long.isLong(entry) ? entry.toString() : entry
+						)
 					])
 				)
 			: undefined
@@ -98,7 +95,9 @@ async function loadPermissionConfigs(tenant: TenantDefinition) {
 async function inspectTenant(
 	tenant: TenantDefinition,
 	discordApi: CacheableDiscordApi,
-	discordUserId: string
+	discordUserId: string,
+	userGuild: PartialGuild | undefined,
+	logger: pino.Logger
 ) {
 	const [membershipResult, permissionsResult] = await Promise.allSettled([
 		discordApi.getGuildUserInfo(tenant.guildId),
@@ -124,8 +123,11 @@ async function inspectTenant(
 		permissionsResult.status === 'fulfilled' ? permissionsResult.value : undefined;
 	const permissionConfig = permissionInspection?.permissionConfig;
 	const roles = membership?.roles ?? [];
+	const isGuildAdmin = isDiscordGuildAdministrator(userGuild);
 	const matchedPermissionLevel =
-		permissionConfig && getUserPermissionLevel(permissionConfig, discordUserId, roles);
+		permissionsResult.status === 'fulfilled'
+			? getUserPermissionLevel(permissionConfig ?? {}, discordUserId, roles, { isGuildAdmin })
+			: undefined;
 	const permissionLevel = matchedPermissionLevel
 		? toTenantPermissionLevel(matchedPermissionLevel)
 		: undefined;
@@ -143,6 +145,7 @@ async function inspectTenant(
 		membership:
 			membershipResult.status === 'rejected' ? 'error' : membership ? 'member' : 'not-member',
 		roles,
+		isGuildAdmin,
 		permissionConfig,
 		availableConfigs: permissionInspection?.availableConfigs ?? [],
 		permissionConfigStatus:
@@ -173,8 +176,17 @@ export const load: PageServerLoad = async (event) => {
 	const discordApi =
 		event.locals.discordApiClient ?? CacheableDiscordApi.fromSession(discordTokens);
 	const tenants = await tenantProvider.list();
+	const guildsById = new Map((event.locals.user?.guilds ?? []).map((guild) => [guild.id, guild]));
 	const diagnostics = await Promise.all(
-		tenants.map((tenant) => inspectTenant(tenant, discordApi, session.discordUserId))
+		tenants.map((tenant) =>
+			inspectTenant(
+				tenant,
+				discordApi,
+				session.discordUserId,
+				guildsById.get(tenant.guildId),
+				event.locals.logger
+			)
+		)
 	);
 
 	return {
