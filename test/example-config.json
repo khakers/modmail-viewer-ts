@@ -2,9 +2,15 @@
     "_id": {
         "$oid": "6369e733a7d45da955a73ee8"
     },
-    "bot_id": 503283937976778762,
-    "log_channel_id": 1039410728068722710,
-    "main_category_id": 1039410726655229973,
+    "bot_id": {
+        "$numberLong": "503283937976778762"
+    },
+    "log_channel_id": {
+        "$numberLong": "1039410728068722710"
+    },
+    "main_category_id": {
+        "$numberLong": "1039410726655229973"
+    },
     "level_permissions": {
         "REGULAR": [
             -1

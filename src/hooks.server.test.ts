@@ -268,7 +268,7 @@ describe('hooks.server handle', () => {
 		});
 		const { database } = createDatabaseFor({
 			[tenant.botId]: {
-				MODERATOR: ['700000000000000001-moderator'],
+				MODERATOR: ['760000000000001002'],
 				REGULAR: ['9000000000000103']
 			}
 		});
@@ -297,7 +297,7 @@ describe('hooks.server handle', () => {
 		});
 		const { database } = createDatabaseFor({
 			[tenant.botId]: {
-				MODERATOR: ['700000000000000001-moderator']
+				MODERATOR: ['760000000000001002']
 			}
 		});
 		mockTenantProvider.getBySlug.mockResolvedValue(tenant);
@@ -338,7 +338,7 @@ describe('hooks.server handle', () => {
 				OWNER: ['9000000000000101']
 			},
 			[authorizedTenant.botId]: {
-				SUPPORTER: ['700000000000000002-supporter']
+				SUPPORTER: ['760000000000002003']
 			}
 		});
 		mockTenantProvider.listByGuildIds.mockResolvedValue([unauthorizedTenant, authorizedTenant]);
@@ -368,7 +368,7 @@ describe('hooks.server handle', () => {
 		});
 		const { database, findOne } = createDatabaseFor({
 			[tenant.botId]: {
-				MODERATOR: ['700000000000000001-moderator']
+				MODERATOR: ['760000000000001002']
 			}
 		});
 		mockTenantProvider.getBySlug.mockResolvedValue(tenant);

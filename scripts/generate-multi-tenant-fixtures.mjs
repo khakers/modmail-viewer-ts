@@ -73,10 +73,10 @@ const tenantSpecs = [
 ];
 
 const staffNames = [
-	{ name: 'Mara Support', discriminator: '1001', role: 'owner' },
-	{ name: 'Devon Queue', discriminator: '1002', role: 'admin' },
-	{ name: 'Priya Moderator', discriminator: '1003', role: 'moderator' },
-	{ name: 'Sam Helper', discriminator: '1004', role: 'supporter' }
+	{ name: 'Mara Support', idOffset: '01', discriminator: '0', role: 'owner' },
+	{ name: 'Devon Queue', idOffset: '02', discriminator: '0', role: 'admin' },
+	{ name: 'Priya Moderator', idOffset: '05', discriminator: '0', role: 'moderator' },
+	{ name: 'Sam Helper', idOffset: '06', discriminator: '1004', role: 'supporter' }
 ];
 
 const userNames = [
@@ -103,33 +103,43 @@ for (const [tenantIndex, spec] of tenantSpecs.entries()) {
 	const directory = join(tenantRoot, spec.slug);
 	await mkdir(directory, { recursive: true });
 
-	const staff = staffNames.map((entry, index) =>
+	const t = BigInt(tenantIndex + 1);
+	const adminRoleId = String(760000000000000000n + t * 1000n + 1n);
+	const moderatorRoleId = String(760000000000000000n + t * 1000n + 2n);
+	const supporterRoleId = String(760000000000000000n + t * 1000n + 3n);
+	const logChannelId = String(720000000000000000n + t);
+	const mainCategoryId = String(730000000000000000n + t);
+
+	const staff = staffNames.map((entry) =>
 		user(
-			`${tenantIndex + 1}${String(index + 1).padStart(2, '0')}`,
+			`${tenantIndex + 1}${entry.idOffset}`,
 			entry.name,
 			entry.discriminator,
-			true
+			true,
+			`https://example.invalid/avatars/${tenantIndex + 1}${entry.idOffset}.png`
 		)
 	);
-	const users = userNames.map((name, index) =>
-		user(
-			`${tenantIndex + 1}9${String(index + 1).padStart(2, '0')}`,
+	const users = userNames.map((name, index) => {
+		const idSuffix = `${tenantIndex + 1}9${String(index + 1).padStart(2, '0')}`;
+		return user(
+			idSuffix,
 			name,
-			String(2000 + index),
-			false
-		)
-	);
+			index === 1 ? '2001' : '0',
+			false,
+			index === 2 ? null : `https://example.invalid/avatars/${idSuffix}.png`
+		);
+	});
 
 	const config = {
 		_id: { $oid: `65${String(tenantIndex + 1).padStart(22, '0')}` },
 		bot_id: { $numberLong: spec.botId },
-		log_channel_id: { $numberLong: `72000000000000000${tenantIndex + 1}` },
-		main_category_id: { $numberLong: `73000000000000000${tenantIndex + 1}` },
+		log_channel_id: { $numberLong: logChannelId },
+		main_category_id: { $numberLong: mainCategoryId },
 		level_permissions: {
 			OWNER: [staff[0].id],
-			ADMINISTRATOR: [`${spec.guildId}-admin`],
-			MODERATOR: [`${spec.guildId}-moderator`],
-			SUPPORTER: [`${spec.guildId}-supporter`],
+			ADMINISTRATOR: [adminRoleId],
+			MODERATOR: [moderatorRoleId],
+			SUPPORTER: [supporterRoleId],
 			REGULAR: [-1]
 		},
 		snippets: {
@@ -138,12 +148,11 @@ for (const [tenantIndex, spec] of tenantSpecs.entries()) {
 		},
 		aliases: {
 			close: '"close Resolved by the support team"'
-		},
-		blocked: {}
+		}
 	};
 
 	const logs = Array.from({ length: spec.threadCount }, (_, threadIndex) =>
-		createThread(spec, tenantIndex, threadIndex, staff, users)
+		createThread(spec, tenantIndex, threadIndex, mainCategoryId, staff, users)
 	);
 
 	await writeFile(join(directory, 'config.json'), `${JSON.stringify(config, null, 2)}\n`);
@@ -192,95 +201,307 @@ await writeFile(
 	)}\n`
 );
 
-function createThread(spec, tenantIndex, threadIndex, staff, users) {
-	const userAccount = users[(threadIndex + tenantIndex) % users.length];
-	const opener = staff[threadIndex % staff.length];
+function createThread(spec, tenantIndex, threadIndex, mainCategoryId, staff, users) {
+	const userIndex = (threadIndex + tenantIndex) % users.length;
+	const userAccount = users[userIndex];
+	const isStaffOpened = threadIndex % 3 === 1;
+	const creator = isStaffOpened ? staff[threadIndex % staff.length] : userAccount;
 	const messageCount =
-		threadIndex % 17 === 0 ? 0 : threadIndex % 9 === 0 ? 18 : 2 + (threadIndex % 5);
+		threadIndex === 0 || threadIndex % 17 === 0
+			? 0
+			: threadIndex % 9 === 0
+				? 18
+				: threadIndex === 1 || threadIndex === 4
+					? 6
+					: 2 + (threadIndex % 5);
 	const open = threadIndex % 4 !== 0;
-	const created = new Date(
-		Date.UTC(
-			2025,
+	const timestampMode = threadIndex === 6 ? 'seconds' : threadIndex === 7 ? 'iso' : 'micros';
+	const createdMs = Date.UTC(
+		2025,
+		tenantIndex,
+		1 + (threadIndex % 27),
+		8 + (threadIndex % 10),
+		threadIndex % 60
+	);
+	const created = new Date(createdMs);
+	const threadId = `${spec.slug}-${String(threadIndex + 1).padStart(4, '0')}`;
+	const channelId = String(
+		740000000000000000n + BigInt(tenantIndex) * 10000n + BigInt(threadIndex + 1)
+	);
+	const dmChannelId = String(
+		750000000000000000n + BigInt(tenantIndex) * 10000n + BigInt(userIndex + 1)
+	);
+	const firstMessageId = messageSnowflake(tenantIndex, threadIndex, 0);
+
+	const messages = Array.from({ length: messageCount }, (_, messageIndex) =>
+		createMessage(
+			spec,
 			tenantIndex,
-			1 + (threadIndex % 27),
-			8 + (threadIndex % 10),
-			threadIndex % 60
+			threadIndex,
+			messageIndex,
+			threadId,
+			channelId,
+			firstMessageId,
+			createdMs,
+			timestampMode,
+			staff,
+			userAccount
 		)
 	);
-	const threadId = `${spec.slug}-${String(threadIndex + 1).padStart(4, '0')}`;
-	const messages = Array.from({ length: messageCount }, (_, messageIndex) =>
-		createMessage(spec, tenantIndex, threadIndex, messageIndex, staff, userAccount)
-	);
 
-	return {
+	const thread = {
 		_id: threadId,
 		key: threadId,
 		open,
-		created_at: created.toISOString(),
-		closed_at: open ? null : new Date(created.getTime() + 86_400_000).toISOString(),
-		channel_id: `${74000000000000000 + tenantIndex * 1000 + threadIndex}`,
-		dm_channel_id: `${75000000000000000 + tenantIndex * 1000 + threadIndex}`,
+		created_at: formatTimestamp(created, timestampMode, microsFor(threadIndex, 0)),
+		closed_at: open
+			? null
+			: formatTimestamp(
+					new Date(createdMs + (messageCount + 2) * 5 * 60_000 + 3_600_000),
+					timestampMode,
+					microsFor(threadIndex, messageCount + 1)
+				),
+		channel_id: channelId,
+		dm_channel_id: dmChannelId,
 		guild_id: spec.guildId,
 		bot_id: spec.botId,
 		recipient: userAccount,
-		creator: userAccount,
+		creator,
 		closer: open ? null : staff[(threadIndex + 1) % staff.length],
-		messages,
-		close_message: open
-			? null
-			: threadIndex % 3 === 0
-				? 'Resolved after confirming the account change.'
-				: 'Thanks for reaching out; this has been resolved.',
-		nsfw: threadIndex % 29 === 0,
-		title: threadTitle(spec, threadIndex, userAccount)
+		messages
 	};
+
+	if (open) {
+		if (threadIndex === 1 || threadIndex % 29 === 1) {
+			thread.nsfw = true;
+			thread.title = threadTitle(spec, threadIndex, userAccount);
+		}
+		if (threadIndex === 2 || threadIndex % 23 === 2) {
+			const snoozeStartMs = createdMs + messageCount * 5 * 60_000 + 60_000;
+			const snoozeForSeconds = 3600;
+			thread.snoozed = true;
+			thread.snooze_start = { $date: new Date(snoozeStartMs).toISOString() };
+			thread.snooze_for = snoozeForSeconds;
+			thread.snooze_until = {
+				$date: new Date(snoozeStartMs + snoozeForSeconds * 1000).toISOString()
+			};
+			thread.snooze_data = {
+				category_id: mainCategoryId,
+				channel_name: userAccount.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+				snoozed_by: staff[0].name,
+				snooze_command: '?snooze 1h'
+			};
+		}
+	} else {
+		thread.title = threadTitle(spec, threadIndex, userAccount);
+		thread.close_message =
+			threadIndex === 0
+				? null
+				: threadIndex % 3 === 0
+					? 'Resolved after confirming the account change.'
+					: 'Thanks for reaching out; this has been resolved.';
+		thread.silent_close = threadIndex % 8 === 0;
+		thread.scheduled_close = threadIndex % 8 === 4;
+	}
+
+	return thread;
 }
 
-function createMessage(spec, tenantIndex, threadIndex, messageIndex, staff, userAccount) {
-	const isUser = messageIndex % 4 === 0;
+function createMessage(
+	spec,
+	tenantIndex,
+	threadIndex,
+	messageIndex,
+	threadId,
+	channelId,
+	firstMessageId,
+	createdMs,
+	timestampMode,
+	staff,
+	userAccount
+) {
+	const isUser = messageIndex === 0 || (messageIndex >= 6 && messageIndex % 4 === 2);
 	const author = isUser ? userAccount : staff[(threadIndex + messageIndex) % staff.length];
-	const type =
-		messageIndex === 2 && messageIndex % 3 === 2
-			? 'internal'
-			: messageIndex === 3
-				? 'system'
-				: messageIndex === 4
-					? 'anonymous'
-					: 'thread_message';
+	const type = isUser ? 'thread_message' : staffMessageType(messageIndex);
+	const msgDate = new Date(createdMs + (messageIndex + 1) * 5 * 60_000);
+	const messageId = messageSnowflake(tenantIndex, threadIndex, messageIndex);
 	const content = isUser
 		? userMessage(threadIndex, messageIndex)
-		: staffMessage(spec, threadIndex, messageIndex);
+		: staffMessage(spec, threadIndex, messageIndex, type);
 
-	return {
-		timestamp: new Date(
-			Date.UTC(2025, tenantIndex, 1 + (threadIndex % 27), 8 + messageIndex, messageIndex)
-		).toISOString(),
-		message_id: `${spec.slug}-message-${threadIndex + 1}-${messageIndex + 1}`,
+	const attachments = createAttachments(
+		spec,
+		tenantIndex,
+		threadIndex,
+		messageIndex,
+		threadId,
+		messageId,
+		msgDate
+	);
+
+	const hasReplyContext = threadIndex === 2 && messageIndex === 1;
+	const message = {
+		timestamp: formatTimestamp(
+			msgDate,
+			timestampMode,
+			microsFor(threadIndex, messageIndex + 1)
+		),
+		message_id: messageId,
 		author,
-		recipient: userAccount,
 		content,
 		type,
-		attachments:
-			messageIndex === 1 && threadIndex % 13 === 0 ? [attachment(spec, threadIndex)] : [],
-		open: threadIndex % 4 !== 0,
-		nsfw: false
+		attachments,
+		messageReference: hasReplyContext
+			? {
+					message_id: { $numberLong: firstMessageId },
+					channel_id: { $numberLong: channelId },
+					guild_id: { $numberLong: spec.guildId },
+					type: 'default'
+				}
+			: null,
+		messageSnapshots: hasReplyContext
+			? [
+					{
+						type: 'default',
+						content: 'Forwarded user context from guild channel.',
+						attachments: [],
+						timestamp: { $date: new Date(createdMs - 3_600_000).toISOString() },
+						editedTimestamp: null
+					}
+				]
+			: []
 	};
+
+	if (type === 'anonymous' && (threadIndex === 1 || threadIndex % 5 === 1)) {
+		message.edited = true;
+	}
+
+	return message;
 }
 
-function attachment(spec, threadIndex) {
-	return {
-		id: 80000000000000000 + threadIndex,
-		filename: `${spec.slug}-screenshot-${threadIndex + 1}.png`,
-		is_image: true,
-		url: `https://example.invalid/fixtures/${spec.slug}/${threadIndex + 1}.png`,
-		content_type: 'image/png',
-		type: 'openmodmail_discord_v1',
-		description: 'Synthetic fixture attachment',
-		size: 2048 + threadIndex,
-		width: 1280,
-		height: 720,
-		uploaded_at: '2025-01-01T00:00:00.000Z'
-	};
+function staffMessageType(messageIndex) {
+	if (messageIndex === 1) return 'thread_message';
+	if (messageIndex === 2) return 'internal';
+	if (messageIndex === 3) return 'note';
+	if (messageIndex === 4) return 'anonymous';
+	if (messageIndex === 5) return 'system';
+	const cycle = ['thread_message', 'internal', 'note', 'anonymous'];
+	return cycle[messageIndex % cycle.length];
+}
+
+function createAttachments(
+	spec,
+	tenantIndex,
+	threadIndex,
+	messageIndex,
+	threadId,
+	messageId,
+	msgDate
+) {
+	if (messageIndex !== 1) return [];
+
+	const attachments = [];
+	const pushId = () => ({
+		$numberLong: attachmentSnowflake(tenantIndex, threadIndex, messageIndex, attachments.length)
+	});
+
+	if (threadIndex === 1 || threadIndex % 6 === 4) {
+		const filename = `${spec.slug}-screenshot-${threadIndex + 1}.png`;
+		attachments.push({
+			id: pushId(),
+			filename,
+			is_image: true,
+			size: 2048 + threadIndex,
+			url: `https://example.invalid/fixtures/${spec.slug}/${threadIndex + 1}.png`,
+			content_type: 'image/png',
+			description: 'Synthetic S3 archived screenshot',
+			type: 'openmodmail_s3_v1',
+			width: 1280,
+			height: 720,
+			s3: {
+				archived: true,
+				bucket: 'modmail-attachments',
+				key: `modmail/${spec.botId}/attachments/${threadId}/${messageId}_${filename}`,
+				archived_at: { $date: new Date(msgDate.getTime() + 1_000).toISOString() }
+			}
+		});
+		if (threadIndex === 1) {
+			attachments.push({
+				id: pushId(),
+				filename: `${spec.slug}-receipt-${threadIndex + 1}.pdf`,
+				is_image: false,
+				size: 4096 + threadIndex,
+				url: `https://example.invalid/fixtures/${spec.slug}/${threadIndex + 1}.pdf`,
+				content_type: 'application/pdf',
+				description: null,
+				type: 'openmodmail_discord_v1',
+				width: null,
+				height: null
+			});
+		}
+	} else if (threadIndex === 2 || (threadIndex % 13 === 0 && threadIndex > 0)) {
+		attachments.push({
+			id: pushId(),
+			filename: `${spec.slug}-legacy-${threadIndex + 1}.png`,
+			is_image: true,
+			size: 1536 + threadIndex,
+			url: `https://example.invalid/fixtures/${spec.slug}/legacy-${threadIndex + 1}.png`,
+			content_type: 'image/png'
+		});
+		if (threadIndex === 2) {
+			attachments.push({
+				id: pushId(),
+				filename: `${spec.slug}-legacy-${threadIndex + 1}.bin`,
+				is_image: false,
+				url: `https://example.invalid/fixtures/${spec.slug}/legacy-${threadIndex + 1}.bin`
+			});
+		}
+	} else if (threadIndex === 3 || threadIndex % 6 === 3) {
+		attachments.push({
+			id: pushId(),
+			filename: `${spec.slug}-discord-${threadIndex + 1}.png`,
+			is_image: true,
+			size: 3072 + threadIndex,
+			url: `https://example.invalid/fixtures/${spec.slug}/discord-${threadIndex + 1}.png`,
+			content_type: 'image/png',
+			description: 'Synthetic Discord attachment',
+			type: 'openmodmail_discord_v1',
+			width: 1280,
+			height: 720
+		});
+	}
+
+	return attachments;
+}
+
+function messageSnowflake(tenantIndex, threadIndex, messageIndex) {
+	return String(
+		810000000000000000n +
+			BigInt(tenantIndex) * 1000000n +
+			BigInt(threadIndex + 1) * 100n +
+			BigInt(messageIndex + 1)
+	);
+}
+
+function attachmentSnowflake(tenantIndex, threadIndex, messageIndex, attachmentIndex) {
+	return String(
+		800000000000000000n +
+			BigInt(tenantIndex) * 1000000n +
+			BigInt(threadIndex + 1) * 100n +
+			BigInt(messageIndex + 1) * 10n +
+			BigInt(attachmentIndex + 1)
+	);
+}
+
+function microsFor(threadIndex, step) {
+	return String((threadIndex * 7331 + step * 1013 + 12345) % 1_000_000).padStart(6, '0');
+}
+
+function formatTimestamp(date, mode, micros) {
+	if (mode === 'iso') return date.toISOString();
+	const base = date.toISOString().slice(0, 19).replace('T', ' ');
+	if (mode === 'seconds') return `${base}+00:00`;
+	return `${base}.${micros}+00:00`;
 }
 
 function threadTitle(spec, threadIndex, userAccount) {
@@ -296,12 +517,12 @@ function threadTitle(spec, threadIndex, userAccount) {
 	][threadIndex % 5];
 }
 
-function user(idSuffix, name, discriminator, mod) {
+function user(idSuffix, name, discriminator, mod, avatarUrl) {
 	return {
 		id: `9000000000000${idSuffix}`,
 		name,
 		discriminator,
-		avatar_url: `https://example.invalid/avatars/${idSuffix}.png`,
+		avatar_url: avatarUrl,
 		mod
 	};
 }
@@ -315,11 +536,23 @@ function userMessage(threadIndex, messageIndex) {
 	][(threadIndex + messageIndex) % 4];
 }
 
-function staffMessage(spec, threadIndex, messageIndex) {
+function staffMessage(spec, threadIndex, messageIndex, type) {
+	if (type === 'internal') {
+		return 'Internal message: verify the same behavior in the next dashboard refresh.';
+	}
+	if (type === 'note') {
+		return 'Staff note: escalated synthetic ticket for follow-up.';
+	}
+	if (type === 'system') {
+		return 'Legacy system notice: thread metadata updated.';
+	}
+	if (type === 'anonymous') {
+		return 'Anonymous reply: we have applied the safe test fix on your account.';
+	}
 	return [
 		`Thanks for contacting ${spec.title}; we are investigating this now.`,
 		'We found the relevant account record and have applied the safe test fix.',
-		'Internal note: verify the same behavior in the next dashboard refresh.',
+		'Please let us know if you continue to see this issue.',
 		'This is a synthetic staff response used by the fixture generator.'
 	][(threadIndex + messageIndex) % 4];
 }

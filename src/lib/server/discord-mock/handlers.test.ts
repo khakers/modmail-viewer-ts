@@ -53,7 +53,7 @@ describe('Discord mock handlers', () => {
 
 	it('reflects membership changes and rejects unknown tokens', async () => {
 		await discordMockState.setMembership('9000000000000102', '700000000000000005', {
-			roles: ['700000000000000005-supporter']
+			roles: ['760000000000005003']
 		});
 		const guildResponse = await fetch('https://discord.com/api/v10/users/@me/guilds', {
 			headers: { Authorization: token }

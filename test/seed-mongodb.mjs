@@ -1,11 +1,17 @@
 import { createReadStream } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { MongoClient } from 'mongodb';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { BSON, MongoClient } from 'mongodb';
+import { ensureOpenModmailIndexes } from './support/seed-mongodb.mjs';
 
+const testDir = dirname(fileURLToPath(import.meta.url));
 const mongoUri = process.env.MONGO_URI ?? 'mongodb://mongo:27017/modmail_bot';
 const databaseName = process.env.MONGO_DATABASE ?? 'modmail_bot';
-const configPath = process.env.CONFIG_PATH ?? '/seed/example-config.json';
-const logsPath = process.env.LOGS_PATH ?? '/seed/mv-export-logs.json';
+const configPath =
+	process.env.CONFIG_PATH ?? resolve(testDir, 'fixtures/multi-tenant/tenants/acme/config.json');
+const logsPath =
+	process.env.LOGS_PATH ?? resolve(testDir, 'fixtures/multi-tenant/tenants/acme/logs.jsonl');
 const batchSize = 100;
 
 async function* readJsonObjects(path) {
@@ -39,7 +45,7 @@ async function* readJsonObjects(path) {
 			} else if (character === '}') {
 				depth -= 1;
 				if (depth === 0) {
-					yield JSON.parse(document);
+					yield BSON.EJSON.parse(document, { relaxed: false });
 					document = '';
 				}
 			}
@@ -77,12 +83,13 @@ const client = new MongoClient(mongoUri);
 try {
 	await client.connect();
 	const database = client.db(databaseName);
-	const config = JSON.parse(await readFile(configPath, 'utf8'));
+	const config = BSON.EJSON.parse(await readFile(configPath, 'utf8'), { relaxed: false });
 	const configCollection = database.collection('config');
 	const logsCollection = database.collection('logs');
 
 	await configCollection.deleteMany({});
 	await logsCollection.deleteMany({});
+	await ensureOpenModmailIndexes(database);
 	await configCollection.insertOne(config);
 	const logCount = await insertLogs(logsCollection);
 
