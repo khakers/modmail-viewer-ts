@@ -7,6 +7,7 @@ import { threadRepository } from '#lib/server/repositories/mongoThreadRepository
 import { convertBSONtoJS } from '#lib/bsonUtils.ts';
 import type { ModmailThread } from '#lib/modmail';
 import { getSharedThreadAccessError, redactSharedThread } from '#lib/server/sharedThreadAccess.ts';
+import { hydrateS3AttachmentURLs } from '#lib/server/s3.ts';
 
 export const load = (async (event) => {
 	const id: string = decodeBase64UUID(event.params.id);
@@ -43,6 +44,10 @@ export const load = (async (event) => {
 		convertBSONtoJS(modmailThread) as ModmailThread,
 		shareSettings
 	);
+
+	for (const message of thread.messages) {
+		message.attachments = await hydrateS3AttachmentURLs(message.attachments);
+	}
 
 	return {
 		thread: thread

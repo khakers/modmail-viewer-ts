@@ -35,11 +35,21 @@ export function redactSharedThread(
 		'showInternalMessages' | 'showAnonymousSenderName' | 'showSystemMessages'
 	>
 ): ModmailThread {
+	const allowedTypes = new Set<string>(['thread_message', 'anonymous']);
+	if (settings.showInternalMessages) {
+		allowedTypes.add('internal');
+		// TODO: Add a dedicated showNotes sharing option (SQLite migration + share form/modal UI)
+		// instead of gating OpenModmail 'note' messages behind showInternalMessages.
+		allowedTypes.add('note');
+	}
+	if (settings.showSystemMessages) {
+		allowedTypes.add('system');
+	}
+
 	return {
 		...thread,
 		messages: thread.messages
-			.filter((message) => settings.showInternalMessages || message.type !== 'internal')
-			.filter((message) => settings.showSystemMessages || message.type !== 'system')
+			.filter((message) => allowedTypes.has(message.type))
 			.map((message) => {
 				if (settings.showAnonymousSenderName || message.type !== 'anonymous')
 					return message;
@@ -47,7 +57,7 @@ export function redactSharedThread(
 				return {
 					...message,
 					author: {
-						avatar_url: '',
+						avatar_url: null,
 						discriminator: '0',
 						id: '0',
 						mod: true,
