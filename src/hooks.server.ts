@@ -52,9 +52,7 @@ export const init: ServerInit = async () => {
 };
 
 const handleParaglide: Handle = ({ event, resolve }) =>
-	paraglideMiddleware(event.request, ({ request, locale }) => {
-		event.request = request;
-
+	paraglideMiddleware(event.request, ({ locale }) => {
 		return resolve(event, {
 			transformPageChunk: ({ html }) => html.replace('%paraglide.lang%', locale)
 		});
@@ -353,16 +351,16 @@ const handleTenancyAuthorization: Handle = async ({ event, resolve }) => {
 	return resolve(event);
 };
 
-export const handleError: HandleServerError = async ({ error, event, status, message }) => {
-	// Custom error handling
-	const reqLogger = logger.child({ module: 'handleError' });
+export const handleError: HandleServerError = ({ kind, error, event, issues, remote }) => {
+	const reqLogger = (event.locals.logger ?? logger).child({ module: 'handleError' });
 
-	// Log the error
-	reqLogger.error({ err: error }, 'Unhandled server error');
+	if (kind === 'unknown') {
+		reqLogger.error({ err: error }, 'Unhandled server error');
+	} else if (kind === 'validation') {
+		reqLogger.warn({ issues, remote }, 'Remote function schema validation failed');
+	}
 
 	return {
-		status,
-		message,
 		requestId: event.locals.requestId || undefined
 	};
 };

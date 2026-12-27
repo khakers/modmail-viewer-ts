@@ -80,15 +80,14 @@ vi.mock('@sveltejs/kit/hooks', () => ({
 		}
 }));
 
-vi.mock('$app/environment', () => ({
+vi.mock('$app/env', () => ({
 	building: false,
 	version: 'test'
 }));
 
-vi.mock('$env/dynamic/private', () => ({
-	env: {
-		NO_MIGRATE: 'true'
-	}
+vi.mock('$app/env/private', () => ({
+	NO_MIGRATE: 'true',
+	DATABASE_URL: 'local.db'
 }));
 
 vi.mock('#lib/server/discord-config.ts', () => ({
@@ -124,7 +123,7 @@ vi.mock('#lib/server/tenancy/createTenantProvider.ts', () => ({
 	getTenantProvider: vi.fn(() => mockTenantProvider)
 }));
 
-const { handle } = await import('./hooks.server');
+const { handle, handleError } = await import('./hooks.server');
 
 function createTenant(
 	overrides: Partial<TenantDefinition> &
@@ -417,5 +416,74 @@ describe('hooks.server handle', () => {
 		);
 		expect(response.headers.get('Set-Cookie')).toContain('auth-session=; Path=/; Max-Age=0');
 		expect(cookies.delete).toHaveBeenCalledWith('auth-session', { path: '/' });
+	});
+});
+
+describe('hooks.server handleError', () => {
+	it('logs unknown errors at error level and returns requestId', () => {
+		const { event } = createEvent({
+			path: '/acme/logs',
+			routeId: '/(authenticated)/[[tenant]]/logs',
+			params: { tenant: 'acme' }
+		});
+		event.locals.requestId = 'req-unknown';
+		const err = new Error('boom');
+
+		const result = handleError({ kind: 'unknown', error: err, event });
+
+		expect(silentLogger.error).toHaveBeenCalledWith({ err }, 'Unhandled server error');
+		expect(silentLogger.warn).not.toHaveBeenCalled();
+		expect(result).toEqual({ requestId: 'req-unknown' });
+	});
+
+	it('logs validation errors at warn level without error log and returns requestId', () => {
+		const { event } = createEvent({
+			path: '/acme/logs',
+			routeId: '/(authenticated)/[[tenant]]/logs',
+			params: { tenant: 'acme' }
+		});
+		event.locals.requestId = 'req-validation';
+		const issues = [{ message: 'Invalid input' }];
+		const remote = { name: 'getThreads', file: 'thread.remote.ts' };
+
+		const result = handleError({
+			kind: 'validation',
+			error: { status: 400, message: 'Bad Request' },
+			issues,
+			remote,
+			event
+		});
+
+		expect(silentLogger.warn).toHaveBeenCalledWith(
+			{ issues, remote },
+			'Remote function schema validation failed'
+		);
+		expect(silentLogger.error).not.toHaveBeenCalled();
+		expect(result).toEqual({ requestId: 'req-validation' });
+	});
+
+	it('does not log expected app or framework errors and returns requestId', () => {
+		const { event } = createEvent({
+			path: '/acme/logs',
+			routeId: '/(authenticated)/[[tenant]]/logs',
+			params: { tenant: 'acme' }
+		});
+		event.locals.requestId = 'req-expected';
+
+		const appResult = handleError({
+			kind: 'app',
+			error: { status: 403, message: 'Forbidden', requestId: 'req-expected' },
+			event
+		});
+		const frameworkResult = handleError({
+			kind: 'framework',
+			error: { status: 404, message: 'Not Found' },
+			event
+		});
+
+		expect(silentLogger.error).not.toHaveBeenCalled();
+		expect(silentLogger.warn).not.toHaveBeenCalled();
+		expect(appResult).toEqual({ requestId: 'req-expected' });
+		expect(frameworkResult).toEqual({ requestId: 'req-expected' });
 	});
 });

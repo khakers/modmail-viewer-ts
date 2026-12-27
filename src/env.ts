@@ -1,9 +1,15 @@
 import { defineEnvVars } from '@sveltejs/kit/env';
 
-// @migration-task Review dynamic environment variables. They accept missing values (`undefined`), add stricter validation where a value is required.
 export const variables = defineEnvVars({
 	NO_MIGRATE: { schema: (input) => input },
-	DATABASE_URL: { schema: (input) => input },
+	DATABASE_URL: { schema: (input) => input || 'local.db' },
+	TENANT_JSON: { schema: (input) => input },
+	MONGODB_URI: { schema: (input) => input },
+	GUILD_ID: { schema: (input) => input },
+	BOT_ID: { schema: (input) => input },
+	TENANT_POSTGRES_URI: { schema: (input) => input },
+	TENANT_SQLITE_PATH: { schema: (input) => input },
+	TENANT_MONGO_CATALOG_URI: { schema: (input) => input },
 	LOG_LEVEL: { schema: (input) => input },
 	NODE_ENV: { schema: (input) => input },
 	DISCORD_CLIENT_ID: { schema: (input) => input },

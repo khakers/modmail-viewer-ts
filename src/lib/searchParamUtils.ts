@@ -7,11 +7,12 @@
  *                 and the second element is the parameter value.
  * @returns The URL string with the appended search parameters.
  */
-export function urlWithSearchParams(url: URL, params: Array<[string, string]>) {
+export function urlWithSearchParams(url: URL | { href: string }, params: Array<[string, string]>) {
+	const nextUrl = new URL(url.href);
 	for (const param of params) {
-		url.searchParams.set(param[0], param[1]);
+		nextUrl.searchParams.set(param[0], param[1]);
 	}
-	return url.toString();
+	return nextUrl.toString();
 }
 
 /**

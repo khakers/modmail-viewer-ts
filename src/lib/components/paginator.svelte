@@ -8,10 +8,11 @@
 
 	let { index, pageCount }: { index: number; pageCount: number } = $props();
 
-	function urlForPage(index: number | undefined, url: URL) {
+	function urlForPage(index: number | undefined, url: URL | { href: string }) {
 		if (index == undefined) return undefined;
-		url.searchParams.set('page', index.toString());
-		return url.toString();
+		const nextUrl = new URL(url.href);
+		nextUrl.searchParams.set('page', index.toString());
+		return nextUrl.toString();
 	}
 
 	const previousPage = $derived(index === 1 ? undefined : index - 1);

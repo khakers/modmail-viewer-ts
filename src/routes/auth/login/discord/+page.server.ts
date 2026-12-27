@@ -21,5 +21,5 @@ export const load = (async (event) => {
 		maxAge: 60 * 10,
 		sameSite: 'lax'
 	});
-	redirect(302, url);
+	redirect(302, url, { external: ['https://discord.com'] });
 }) satisfies PageServerLoad;

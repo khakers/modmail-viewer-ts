@@ -11,7 +11,11 @@ import { sha256HashString } from './hash';
 import { discordConfig } from './discord-config';
 
 // TODO verify these environment variables are set at start
-export const discord = new Discord(DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, OAUTH_REDIRECT_URI);
+export const discord = new Discord(
+	DISCORD_CLIENT_ID ?? '',
+	DISCORD_CLIENT_SECRET ?? '',
+	OAUTH_REDIRECT_URI ?? ''
+);
 
 export const sessionCookieName = 'auth-session';
 
