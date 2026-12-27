@@ -6,11 +6,16 @@ import { sha256HashString } from '#lib/server/hash.ts';
 import { tenantProvider } from './createTenantProvider';
 import type { TenantProvider } from './tenantProvider';
 
+export interface TenantAuthorizationOptions {
+	isGuildAdmin?: boolean;
+}
+
 export interface TenantAuthorizationService {
 	authorize(
 		tenant: TenantDefinition,
 		discordUserId: string,
-		discordRoles: readonly string[]
+		discordRoles: readonly string[],
+		options?: TenantAuthorizationOptions
 	): Promise<TenantPermissionLevel>;
 }
 
@@ -22,7 +27,8 @@ export class DefaultTenantAuthorizationService implements TenantAuthorizationSer
 	async authorize(
 		tenant: TenantDefinition,
 		discordUserId: string,
-		discordRoles: readonly string[]
+		discordRoles: readonly string[],
+		options?: TenantAuthorizationOptions
 	): Promise<TenantPermissionLevel> {
 		const key = `levelPermissions::${sha256HashString(`${tenant.id}:${tenant.botId}`)}`;
 		let permissionMap = await this.cache.get<Parameters<typeof getUserPermissionLevel>[0]>(key);
@@ -36,7 +42,9 @@ export class DefaultTenantAuthorizationService implements TenantAuthorizationSer
 			});
 		}
 
-		const level = getUserPermissionLevel(permissionMap, discordUserId, [...discordRoles]);
+		const level = getUserPermissionLevel(permissionMap, discordUserId, [...discordRoles], {
+			isGuildAdmin: options?.isGuildAdmin
+		});
 
 		switch (level) {
 			case 'OWNER':

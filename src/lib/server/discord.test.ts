@@ -38,9 +38,9 @@ describe('CacheableDiscordApi', () => {
 			api.getGuildUserInfo('700000000000000004')
 		]);
 
-		expect(acme?.roles).toEqual(['700000000000000001-moderator']);
-		expect(short?.roles).toEqual(['700000000000000002-supporter']);
-		expect(pixelHarbor?.roles).toEqual(['700000000000000004-admin']);
+		expect(acme?.roles).toEqual(['760000000000001002']);
+		expect(short?.roles).toEqual(['760000000000002003']);
+		expect(pixelHarbor?.roles).toEqual(['760000000000004001']);
 	});
 
 	it('returns undefined when the user is not a member of the requested guild', async () => {

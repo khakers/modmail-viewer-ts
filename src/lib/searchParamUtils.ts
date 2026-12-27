@@ -19,10 +19,17 @@ export function urlWithSearchParams(url: URL | { href: string }, params: Array<[
  * Clears all search parameters from the given URL and returns the updated URL as a string.
  *
  * @param baseUrl - The base URL from which search parameters should be removed.
- * @returns The URL as a string with all search parameters cleared.
+ * @returns The URL as a string with all search parameters cleared, or undefined if empty/invalid.
  */
-export function clearSearchParams(baseUrl: string) {
-	const url = new URL(baseUrl);
-	url.search = '';
-	return url.toString();
+export function clearSearchParams(baseUrl: string | null | undefined): string | undefined {
+	if (!baseUrl) {
+		return undefined;
+	}
+	try {
+		const url = new URL(baseUrl);
+		url.search = '';
+		return url.toString();
+	} catch {
+		return undefined;
+	}
 }

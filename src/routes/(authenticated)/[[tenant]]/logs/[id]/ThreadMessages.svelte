@@ -28,7 +28,7 @@
 			author: {
 				...message.author,
 				// remove the size param from the avatar_url if it exists
-				avatar_url: clearSearchParams(message.author.avatar_url)
+				avatar_url: clearSearchParams(message.author.avatar_url) ?? null
 			}
 		}))
 	);

@@ -15,8 +15,8 @@
 </script>
 
 <Avatar.Root class={cn('size-8 border', className)} {...restProps}>
-	<Avatar.Image src={avatarUrl} alt={user.name[0]} />
-	<Avatar.Fallback>{user.name[0]}</Avatar.Fallback>
+	<Avatar.Image src={avatarUrl} alt={user.name?.[0] ?? '?'} />
+	<Avatar.Fallback>{user.name?.[0] ?? '?'}</Avatar.Fallback>
 </Avatar.Root>
 
 <style>

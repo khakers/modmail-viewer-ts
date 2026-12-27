@@ -6,12 +6,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TenantDefinition } from '#lib/server/tenancy/types.ts';
 
 type PermissionMap = {
-	OWNER?: string[];
-	ADMINISTRATOR?: string[];
-	MODERATOR?: string[];
-	SUPPORTER?: string[];
-	REGULAR?: string[];
-	ANYONE?: string[];
+	OWNER?: (string | number | Long)[];
+	ADMINISTRATOR?: (string | number | Long)[];
+	MODERATOR?: (string | number | Long)[];
+	SUPPORTER?: (string | number | Long)[];
+	REGULAR?: (string | number | Long)[];
 };
 
 const silentLogger = {
@@ -269,7 +268,7 @@ describe('hooks.server handle', () => {
 		});
 		const { database } = createDatabaseFor({
 			[tenant.botId]: {
-				MODERATOR: ['700000000000000001-moderator'],
+				MODERATOR: ['760000000000001002'],
 				REGULAR: ['9000000000000103']
 			}
 		});
@@ -298,7 +297,7 @@ describe('hooks.server handle', () => {
 		});
 		const { database } = createDatabaseFor({
 			[tenant.botId]: {
-				MODERATOR: ['700000000000000001-moderator']
+				MODERATOR: ['760000000000001002']
 			}
 		});
 		mockTenantProvider.getBySlug.mockResolvedValue(tenant);
@@ -339,7 +338,7 @@ describe('hooks.server handle', () => {
 				OWNER: ['9000000000000101']
 			},
 			[authorizedTenant.botId]: {
-				SUPPORTER: ['700000000000000002-supporter']
+				SUPPORTER: ['760000000000002003']
 			}
 		});
 		mockTenantProvider.listByGuildIds.mockResolvedValue([unauthorizedTenant, authorizedTenant]);
@@ -369,7 +368,7 @@ describe('hooks.server handle', () => {
 		});
 		const { database, findOne } = createDatabaseFor({
 			[tenant.botId]: {
-				MODERATOR: ['700000000000000001-moderator']
+				MODERATOR: ['760000000000001002']
 			}
 		});
 		mockTenantProvider.getBySlug.mockResolvedValue(tenant);
@@ -391,6 +390,78 @@ describe('hooks.server handle', () => {
 		expect((await handle({ event: first.event, resolve: okResolve })).status).toBe(200);
 		expect((await handle({ event: second.event, resolve: okResolve })).status).toBe(200);
 		expect(findOne).toHaveBeenCalledTimes(1);
+	});
+
+	it('grants ADMINISTRATOR to Discord guild admins not listed in level_permissions', async () => {
+		// User 9000000000000102 has the Pixel Harbor admin role (permissions: "8")
+		authenticateAs('9000000000000102');
+		const tenant = createTenant({
+			id: 'pixel-harbor-admin-bit',
+			slug: 'pixel-harbor-admin-bit',
+			guildId: '700000000000000004',
+			botId: '810000000000000006'
+		});
+		const { database } = createDatabaseFor({
+			[tenant.botId]: {
+				REGULAR: [-1]
+			}
+		});
+		mockTenantProvider.getBySlug.mockResolvedValue(tenant);
+		mockTenantProvider.getDatabase.mockResolvedValue(database);
+
+		const { event } = createEvent({
+			path: '/pixel-harbor-admin-bit/logs',
+			routeId: '/(authenticated)/[[tenant]]/logs',
+			params: { tenant: 'pixel-harbor-admin-bit' },
+			sessionCookie: 'valid-token'
+		});
+
+		const response = await handle({ event, resolve: okResolve });
+
+		expect(response.status).toBe(200);
+		expect(event.locals.tenantContext?.permissionLevel).toBe('ADMINISTRATOR');
+	});
+
+	it('grants ADMINISTRATOR to guild owners and preserves OWNER precedence when configured', async () => {
+		// User 9000000000000101 owns Acme guild (700000000000000001)
+		authenticateAs('9000000000000101');
+		const adminTenant = createTenant({
+			id: 'acme-owner-fallback',
+			slug: 'acme-owner-fallback',
+			guildId: '700000000000000001',
+			botId: '810000000000000007'
+		});
+		const ownerTenant = createTenant({
+			id: 'acme-owner-explicit',
+			slug: 'acme-owner-explicit',
+			guildId: '700000000000000001',
+			botId: '810000000000000008'
+		});
+		const { database } = createDatabaseFor({
+			[adminTenant.botId]: {},
+			[ownerTenant.botId]: { OWNER: ['9000000000000101'] }
+		});
+		mockTenantProvider.getDatabase.mockResolvedValue(database);
+
+		mockTenantProvider.getBySlug.mockResolvedValueOnce(adminTenant);
+		const fallbackEvent = createEvent({
+			path: '/acme-owner-fallback/logs',
+			routeId: '/(authenticated)/[[tenant]]/logs',
+			params: { tenant: 'acme-owner-fallback' },
+			sessionCookie: 'valid-token'
+		});
+		expect((await handle({ event: fallbackEvent.event, resolve: okResolve })).status).toBe(200);
+		expect(fallbackEvent.event.locals.tenantContext?.permissionLevel).toBe('ADMINISTRATOR');
+
+		mockTenantProvider.getBySlug.mockResolvedValueOnce(ownerTenant);
+		const explicitEvent = createEvent({
+			path: '/acme-owner-explicit/logs',
+			routeId: '/(authenticated)/[[tenant]]/logs',
+			params: { tenant: 'acme-owner-explicit' },
+			sessionCookie: 'valid-token'
+		});
+		expect((await handle({ event: explicitEvent.event, resolve: okResolve })).status).toBe(200);
+		expect(explicitEvent.event.locals.tenantContext?.permissionLevel).toBe('OWNER');
 	});
 
 	it('clears the session cookie and redirects to login when token refresh throws OAuth2RequestError', async () => {

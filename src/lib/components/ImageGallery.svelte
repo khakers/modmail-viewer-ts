@@ -1,12 +1,11 @@
 <script lang="ts">
-	import type { Attachment, OpenModmailAttachment } from '#lib/modmail';
+	import type { Attachment } from '#lib/modmail';
 	import PhotoSwipe from 'photoswipe';
 	import PhotoSwipeLightbox from 'photoswipe/lightbox';
 	import 'photoswipe/style.css';
 	import { onMount } from 'svelte';
 
-	let { imageAttachments }: { imageAttachments: Attachment[] | OpenModmailAttachment[] } =
-		$props();
+	let { imageAttachments }: { imageAttachments: Attachment[] } = $props();
 
 	const galleryId = $props.id();
 
@@ -49,12 +48,11 @@
 	});
 </script>
 
-{#snippet image(attachment: Attachment | OpenModmailAttachment)}
+{#snippet image(attachment: Attachment)}
 	<a
 		href={attachment.url}
-		data-pswp-width={attachment.width}
-		data-pswp-height={attachment.height}
-		data-
+		data-pswp-width={attachment.width ?? undefined}
+		data-pswp-height={attachment.height ?? undefined}
 		target="_blank"
 		rel="noopener noreferrer"
 		class="flex h-full overflow-hidden"

@@ -3,9 +3,9 @@ import { Long, ObjectId, Decimal128, Timestamp } from 'mongodb';
 // TODO proper typing
 /**
  * Recursively converts MongoDB BSON types in an object into standard JS types.
- * - Long is converted to number.
+ * - Long is converted to string.
  * - ObjectId is converted to its hex string.
- * - Decimal128 is converted to a number.
+ * - Decimal128 is converted to string.
  *
  * @param value Any value potentially containing BSON types.
  * @returns The value with BSON types converted to normal JavaScript types.

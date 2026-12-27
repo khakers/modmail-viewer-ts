@@ -156,13 +156,21 @@ stores the accepted level in `event.locals.tenantContext`.
 
 `src/lib/server/modmail/permissions.ts` reads the `config` document whose `bot_id`
 matches the tenant's configured bot ID. The document's `level_permissions` maps
-permission levels to Discord user IDs and role IDs. Matching uses this order:
+permission levels to Discord user IDs, role IDs, and the OpenModmail `-1`
+(`@everyone`) wildcard. Legacy numeric and BSON `Long` IDs stored in
+`level_permissions` are normalized to strings when loaded. Matching uses this
+order:
 
-1. `OWNER` matches the user's Discord ID only. An `OWNER` role does not grant
-   owner access.
-2. `ADMINISTRATOR`, `MODERATOR`, `SUPPORTER`, `REGULAR`, and `ANYONE` match either
-   the user ID or any of the user's guild role IDs. The first matching level wins.
-3. No match defaults to `ANYONE` in the permission helper.
+1. `OWNER` matches the user's Discord ID only. An `OWNER` role or `-1` wildcard
+   does not grant owner access.
+2. Discord guild administrators (guild `owner === true` or the `ADMINISTRATOR`
+   permission bit `0x8`) receive `ADMINISTRATOR` access, even if they are not
+   listed in `level_permissions`.
+3. `ADMINISTRATOR`, `MODERATOR`, `SUPPORTER`, and `REGULAR` match the `-1`
+   (`@everyone`) wildcard, the user ID, or any of the user's guild role IDs. The
+   highest matching level wins.
+4. No match defaults to `ANYONE` in the permission helper (internal fallback
+   only; `ANYONE` is not an OpenModmail MongoDB permission level).
 
 `PermissionLevel`, defined in `src/lib/server/modmail/permissions.ts`, is used
 for Modmail permissions and tenant authorization. The tenant permission type in
@@ -172,6 +180,9 @@ returns the matching supported level. `REGULAR`, `ANYONE`, and no match return
 `undefined`, which means no tenant access. Permission maps are cached for five
 minutes. Concurrent loads for the same key are coalesced with
 `src/lib/server/coaleseAsync.ts`; `src/lib/server/hash.ts` builds the cache key.
+
+OpenModmail's `oauth_whitelist` / OAuth commands, `command_permissions`, and
+`override_command_level` are intentionally not used by `modmail-viewer-ts`.
 
 This check grants tenant access; some operations have a higher minimum level.
 Thread sharing in `src/routes/(authenticated)/[[tenant]]/logs/[id]/sharing.remote.ts`

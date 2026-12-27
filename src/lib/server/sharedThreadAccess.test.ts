@@ -55,13 +55,15 @@ describe('shared thread access', () => {
 		});
 	});
 
-	it('removes hidden messages and anonymizes anonymous authors without mutating the thread', () => {
+	it('removes hidden and unknown message types and anonymizes anonymous authors without mutating the thread', () => {
 		const thread = {
 			messages: [
 				message('thread_message'),
 				message('internal'),
+				message('note'),
 				message('system'),
-				message('anonymous')
+				message('anonymous'),
+				message('mod_only' as never)
 			]
 		} as ModmailThread;
 
@@ -71,18 +73,72 @@ describe('shared thread access', () => {
 			'thread_message',
 			'anonymous'
 		]);
-		expect(redacted.messages[1]?.author.id).toBe('0');
-		expect(redacted.messages[1]?.author.name).toBe('anonymous');
-		expect(thread.messages).toHaveLength(4);
+		expect(redacted.messages[1]?.author).toEqual({
+			avatar_url: null,
+			discriminator: '0',
+			id: '0',
+			mod: true,
+			name: 'anonymous'
+		});
+		expect(thread.messages).toHaveLength(6);
 	});
 
-	it('preserves internal, system, and anonymous author details when enabled', () => {
+	it('allows internal and note messages only when showInternalMessages is enabled', () => {
 		const thread = {
 			messages: [
 				message('thread_message'),
 				message('internal'),
+				message('note'),
 				message('system'),
-				message('anonymous')
+				message('mod_only' as never)
+			]
+		} as ModmailThread;
+
+		const redacted = redactSharedThread(thread, {
+			showInternalMessages: true,
+			showSystemMessages: false,
+			showAnonymousSenderName: false
+		});
+
+		expect(redacted.messages.map((message) => message.type)).toEqual([
+			'thread_message',
+			'internal',
+			'note'
+		]);
+	});
+
+	it('allows system messages only when showSystemMessages is enabled', () => {
+		const thread = {
+			messages: [
+				message('thread_message'),
+				message('internal'),
+				message('note'),
+				message('system'),
+				message('mod_only' as never)
+			]
+		} as ModmailThread;
+
+		const redacted = redactSharedThread(thread, {
+			showInternalMessages: false,
+			showSystemMessages: true,
+			showAnonymousSenderName: false
+		});
+
+		expect(redacted.messages.map((message) => message.type)).toEqual([
+			'thread_message',
+			'system'
+		]);
+	});
+
+	it('preserves internal, note, system, and anonymous author details when enabled while still dropping unknown types', () => {
+		const thread = {
+			messages: [
+				message('thread_message'),
+				message('internal'),
+				message('note'),
+				message('system'),
+				message('anonymous'),
+				message('mod_only' as never)
 			]
 		} as ModmailThread;
 
@@ -95,11 +151,12 @@ describe('shared thread access', () => {
 		expect(redacted.messages.map((message) => message.type)).toEqual([
 			'thread_message',
 			'internal',
+			'note',
 			'system',
 			'anonymous'
 		]);
-		expect(redacted.messages[3]?.author.id).toBe('user');
-		expect(redacted.messages[3]?.author.name).toBe('user');
+		expect(redacted.messages[4]?.author.id).toBe('user');
+		expect(redacted.messages[4]?.author.name).toBe('user');
 	});
 });
 
@@ -116,14 +173,6 @@ function message(type: ModmailThread['messages'][number]['type']) {
 		content: type,
 		message_id: type,
 		timestamp: '2026-01-01T00:00:00.000Z',
-		type,
-		open: false,
-		recipient: {
-			avatar_url: 'avatar',
-			discriminator: '1234',
-			id: 'user',
-			mod: false,
-			name: 'user'
-		}
+		type
 	};
 }

@@ -16,13 +16,13 @@
       "9000000000000301"
     ],
     "ADMINISTRATOR": [
-      "700000000000000003-admin"
+      "760000000000003001"
     ],
     "MODERATOR": [
-      "700000000000000003-moderator"
+      "760000000000003002"
     ],
     "SUPPORTER": [
-      "700000000000000003-supporter"
+      "760000000000003003"
     ],
     "REGULAR": [
       -1
@@ -34,6 +34,5 @@
   },
   "aliases": {
     "close": "\"close Resolved by the support team\""
-  },
-  "blocked": {}
+  }
 }

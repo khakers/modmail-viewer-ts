@@ -35,30 +35,31 @@
 	},
 	"guilds": {
 		"700000000000000001": {
+			"ownerId": "9000000000000101",
 			"guild": {
 				"id": "700000000000000001",
 				"name": "Acme & Sons Support",
 				"icon": "acme",
 				"banner": "acme",
-				"owner": true,
+				"owner": false,
 				"permissions": "0",
 				"features": []
 			},
 			"roles": [
 				{
-					"id": "700000000000000001-admin",
+					"id": "760000000000001001",
 					"name": "Administrator",
 					"position": 3,
 					"permissions": "8"
 				},
 				{
-					"id": "700000000000000001-moderator",
+					"id": "760000000000001002",
 					"name": "Moderator",
 					"position": 2,
 					"permissions": "0"
 				},
 				{
-					"id": "700000000000000001-supporter",
+					"id": "760000000000001003",
 					"name": "Supporter",
 					"position": 1,
 					"permissions": "0"
@@ -77,19 +78,19 @@
 			},
 			"roles": [
 				{
-					"id": "700000000000000002-admin",
+					"id": "760000000000002001",
 					"name": "Administrator",
 					"position": 3,
 					"permissions": "8"
 				},
 				{
-					"id": "700000000000000002-moderator",
+					"id": "760000000000002002",
 					"name": "Moderator",
 					"position": 2,
 					"permissions": "0"
 				},
 				{
-					"id": "700000000000000002-supporter",
+					"id": "760000000000002003",
 					"name": "Supporter",
 					"position": 1,
 					"permissions": "0"
@@ -108,19 +109,19 @@
 			},
 			"roles": [
 				{
-					"id": "700000000000000003-admin",
+					"id": "760000000000003001",
 					"name": "Administrator",
 					"position": 3,
 					"permissions": "8"
 				},
 				{
-					"id": "700000000000000003-moderator",
+					"id": "760000000000003002",
 					"name": "Moderator",
 					"position": 2,
 					"permissions": "0"
 				},
 				{
-					"id": "700000000000000003-supporter",
+					"id": "760000000000003003",
 					"name": "Supporter",
 					"position": 1,
 					"permissions": "0"
@@ -139,19 +140,19 @@
 			},
 			"roles": [
 				{
-					"id": "700000000000000004-admin",
+					"id": "760000000000004001",
 					"name": "Administrator",
 					"position": 3,
 					"permissions": "8"
 				},
 				{
-					"id": "700000000000000004-moderator",
+					"id": "760000000000004002",
 					"name": "Moderator",
 					"position": 2,
 					"permissions": "0"
 				},
 				{
-					"id": "700000000000000004-supporter",
+					"id": "760000000000004003",
 					"name": "Supporter",
 					"position": 1,
 					"permissions": "0"
@@ -170,19 +171,19 @@
 			},
 			"roles": [
 				{
-					"id": "700000000000000005-admin",
+					"id": "760000000000005001",
 					"name": "Administrator",
 					"position": 3,
 					"permissions": "8"
 				},
 				{
-					"id": "700000000000000005-moderator",
+					"id": "760000000000005002",
 					"name": "Moderator",
 					"position": 2,
 					"permissions": "0"
 				},
 				{
-					"id": "700000000000000005-supporter",
+					"id": "760000000000005003",
 					"name": "Supporter",
 					"position": 1,
 					"permissions": "0"
@@ -195,9 +196,9 @@
 			"700000000000000001": { "roles": [], "nick": "Acme Owner" }
 		},
 		"9000000000000102": {
-			"700000000000000001": { "roles": ["700000000000000001-moderator"] },
-			"700000000000000002": { "roles": ["700000000000000002-supporter"] },
-			"700000000000000004": { "roles": ["700000000000000004-admin"] }
+			"700000000000000001": { "roles": ["760000000000001002"] },
+			"700000000000000002": { "roles": ["760000000000002003"] },
+			"700000000000000004": { "roles": ["760000000000004001"] }
 		},
 		"9000000000000103": {
 			"700000000000000001": { "roles": [] }

@@ -77,7 +77,7 @@
 						<ThreadStatusBadge {thread} transitionId={thread._id ?? uid} />
 					</Table.Cell>
 					<Table.Cell>
-						<ProfilePopout user={thread.creator}>
+						<ProfilePopout user={thread.recipient}>
 							<div class="flex flex-row items-center gap-2">
 								<UserAvatar user={thread.recipient} class="size-6" />
 								{thread.recipient.name}
@@ -105,8 +105,12 @@
 						<HoverDate date={new Date(thread.created_at)} />
 					</Table.Cell>
 					<Table.Cell>
-						{#if thread.messages[0]?.content}
-							<HoverDate date={new Date(thread.messages[0]?.timestamp)} />
+						{#if thread.messages.length > 0}
+							<HoverDate
+								date={new Date(
+									thread.messages[thread.messages.length - 1].timestamp
+								)}
+							/>
 						{/if}
 					</Table.Cell>
 				</Table.Row>

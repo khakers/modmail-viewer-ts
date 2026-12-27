@@ -3,6 +3,26 @@ import { BSON } from 'mongodb';
 
 /** @typedef {import('mongodb').Db} Db */
 
+export const OPENMODMAIL_TEXT_INDEX_NAME =
+	'messages.content_text_messages.author.name_text_key_text';
+export const OPENMODMAIL_CHANNEL_ID_INDEX_NAME = 'channel_id_1';
+
+/**
+ * Ensures the logs collection has the same indexes created by OpenModmail.
+ * @param {Db} database
+ */
+export async function ensureOpenModmailIndexes(database) {
+	const logsCollection = database.collection('logs');
+	await logsCollection.createIndex(
+		{ 'messages.content': 'text', 'messages.author.name': 'text', key: 'text' },
+		{ name: OPENMODMAIL_TEXT_INDEX_NAME }
+	);
+	await logsCollection.createIndex(
+		{ channel_id: 1 },
+		{ name: OPENMODMAIL_CHANNEL_ID_INDEX_NAME, unique: true }
+	);
+}
+
 /**
  * @param {Db} database
  * @param {{ configPath: string, logsPath: string }} options
@@ -31,6 +51,7 @@ export async function seedMongoDatabase(database, { configPath, logsPath }) {
 
 	await database.collection('config').deleteMany({});
 	await database.collection('logs').deleteMany({});
+	await ensureOpenModmailIndexes(database);
 	await database.collection('config').insertOne(config);
 	if (logs.length > 0) await database.collection('logs').insertMany(logs);
 

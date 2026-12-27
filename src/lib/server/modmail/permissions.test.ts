@@ -1,5 +1,11 @@
+import { Long } from 'mongodb';
 import { describe, it, expect } from 'vitest';
-import { getUserPermissionLevel, type PermissionLevel, type config } from './permissions';
+import {
+	getUserPermissionLevel,
+	isDiscordGuildAdministrator,
+	type PermissionLevel,
+	type config
+} from './permissions';
 
 describe('getUserPermissionLevel', () => {
 	const mockPermissions: config['level_permissions'] = {
@@ -7,8 +13,7 @@ describe('getUserPermissionLevel', () => {
 		ADMINISTRATOR: ['adminId'],
 		MODERATOR: ['modId'],
 		SUPPORTER: ['supporterId'],
-		REGULAR: ['regularId'],
-		ANYONE: ['anyoneId']
+		REGULAR: ['regularId']
 	};
 
 	it("should return 'OWNER' if the user ID matches the OWNER level", () => {
@@ -34,11 +39,6 @@ describe('getUserPermissionLevel', () => {
 	it("should return 'REGULAR' if the user ID matches the REGULAR level", () => {
 		const result = getUserPermissionLevel(mockPermissions, 'regularId', []);
 		expect(result).toBe<PermissionLevel>('REGULAR');
-	});
-
-	it("should return 'ANYONE' if the user ID matches the ANYONE level", () => {
-		const result = getUserPermissionLevel(mockPermissions, 'anyoneId', []);
-		expect(result).toBe<PermissionLevel>('ANYONE');
 	});
 
 	it('should return the highest permission level if the user ID matches multiple levels', () => {
@@ -69,7 +69,7 @@ describe('getUserPermissionLevel', () => {
 		expect(result).toBe<PermissionLevel>('ANYONE');
 	});
 
-	it('should return undefined if permissions are empty', () => {
+	it("should return 'ANYONE' if permissions are empty", () => {
 		const result = getUserPermissionLevel({}, 'userId', ['role1']);
 		expect(result).toBe<PermissionLevel>('ANYONE');
 	});
@@ -94,5 +94,66 @@ describe('getUserPermissionLevel', () => {
 			'1084311478951215114'
 		]);
 		expect(result).toBe<PermissionLevel>('OWNER');
+	});
+
+	it('supports -1 wildcards for non-owner levels and ignores -1 in OWNER', () => {
+		expect(getUserPermissionLevel({ REGULAR: [-1] }, 'userId', [])).toBe<PermissionLevel>(
+			'REGULAR'
+		);
+		expect(getUserPermissionLevel({ SUPPORTER: [-1] }, 'userId', [])).toBe<PermissionLevel>(
+			'SUPPORTER'
+		);
+		expect(getUserPermissionLevel({ SUPPORTER: ['-1'] }, 'userId', [])).toBe<PermissionLevel>(
+			'SUPPORTER'
+		);
+		expect(
+			getUserPermissionLevel({ SUPPORTER: [Long.NEG_ONE] }, 'userId', [])
+		).toBe<PermissionLevel>('SUPPORTER');
+		expect(getUserPermissionLevel({ OWNER: [-1] }, 'userId', [])).toBe<PermissionLevel>(
+			'ANYONE'
+		);
+		expect(
+			getUserPermissionLevel({ OWNER: [Long.NEG_ONE] }, 'userId', [])
+		).toBe<PermissionLevel>('ANYONE');
+	});
+
+	it('normalizes legacy numeric and BSON Long user/role IDs', () => {
+		const legacyPermissions: config['level_permissions'] = {
+			OWNER: [Long.fromString('184473972446986240')],
+			MODERATOR: [Long.fromString('1084311478951215114')],
+			SUPPORTER: [12345]
+		};
+
+		expect(getUserPermissionLevel(legacyPermissions, '184473972446986240', [])).toBe('OWNER');
+		expect(getUserPermissionLevel(legacyPermissions, 'other', ['1084311478951215114'])).toBe(
+			'MODERATOR'
+		);
+		expect(getUserPermissionLevel(legacyPermissions, '12345', [])).toBe('SUPPORTER');
+	});
+
+	it('grants ADMINISTRATOR for Discord guild admins while preserving OWNER precedence', () => {
+		expect(getUserPermissionLevel({}, 'admin-user', [], { isGuildAdmin: true })).toBe(
+			'ADMINISTRATOR'
+		);
+		expect(
+			getUserPermissionLevel({ OWNER: ['owner-user'] }, 'owner-user', [], {
+				isGuildAdmin: true
+			})
+		).toBe('OWNER');
+	});
+});
+
+describe('isDiscordGuildAdministrator', () => {
+	it('returns true for guild owners and guilds with the ADMINISTRATOR bit', () => {
+		expect(isDiscordGuildAdministrator({ owner: true, permissions: '0' })).toBe(true);
+		expect(isDiscordGuildAdministrator({ owner: false, permissions: '8' })).toBe(true);
+		expect(isDiscordGuildAdministrator({ owner: false, permissions: '2147483656' })).toBe(true);
+	});
+
+	it('returns false for missing, non-admin, or malformed permissions', () => {
+		expect(isDiscordGuildAdministrator(undefined)).toBe(false);
+		expect(isDiscordGuildAdministrator({ owner: false, permissions: '0' })).toBe(false);
+		expect(isDiscordGuildAdministrator({ owner: false, permissions: '16' })).toBe(false);
+		expect(isDiscordGuildAdministrator({ owner: false, permissions: 'invalid' })).toBe(false);
 	});
 });

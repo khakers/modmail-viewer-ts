@@ -49,7 +49,7 @@ export default defineConfig({
 	// I had to do this to get process.env to have variables because I can't import svelte env in schema.ts
 	define: (() => {
 		const result = {};
-		const env = dotenv.config().parsed;
+		const env = dotenv.config().parsed ?? {};
 		Object.entries(env).forEach(([k, v]) => (result[`process.env.${k}`] = `'${v}'`));
 		return result;
 	})(),

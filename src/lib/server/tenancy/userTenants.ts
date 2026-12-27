@@ -1,5 +1,6 @@
 import type pino from 'pino';
 import type { CacheableDiscordApi } from '#lib/server/discord.ts';
+import { isDiscordGuildAdministrator } from '#lib/server/modmail/permissions.ts';
 import { tenantProvider } from './createTenantProvider';
 import {
 	tenantAuthorizationService,
@@ -21,6 +22,7 @@ export async function listAuthorizedTenantsForUser({
 	authorization?: TenantAuthorizationService;
 }) {
 	const guilds = await discordApi.getUserGuilds();
+	const guildsById = new Map(guilds.map((guild) => [guild.id, guild]));
 	const tenants = await provider.listByGuildIds(guilds.map((guild) => guild.id));
 
 	const guildRoles = await Promise.all(
@@ -36,7 +38,9 @@ export async function listAuthorizedTenantsForUser({
 	const permissionLevels = await Promise.all(
 		guildRoles.map((entry) =>
 			authorization
-				.authorize(entry.tenant, discordUserId, entry.roles)
+				.authorize(entry.tenant, discordUserId, entry.roles, {
+					isGuildAdmin: isDiscordGuildAdministrator(guildsById.get(entry.tenant.guildId))
+				})
 				.then((permissionLevel) => ({ tenant: entry.tenant, permissionLevel }))
 				.catch((err) => {
 					logger.error(
