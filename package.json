@@ -34,7 +34,7 @@
 		"@internationalized/date": "^3.12.2",
 		"@jsrepo/transform-prettier": "^8.0.0",
 		"@keyv/memcache": "^2.0.2",
-		"@lucide/svelte": "^1.21.0",
+		"@lucide/svelte": "^1.96.0",
 		"@oslojs/encoding": "^1.1.0",
 		"@sveltejs/adapter-node": "^6.0.0",
 		"@sveltejs/kit": "^3.0.0",
