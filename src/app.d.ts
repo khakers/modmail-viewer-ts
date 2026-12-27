@@ -7,7 +7,7 @@ import type { PartialGuild } from '#lib/server/discord.ts';
 declare global {
 	namespace App {
 		interface Error {
-			requestId: string | undefined;
+			requestId?: string;
 		}
 
 		interface Locals {

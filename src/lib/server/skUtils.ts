@@ -21,10 +21,5 @@ export function error(status: number, message: string, event?: RequestEvent): ne
 		event = getRequestEvent();
 	}
 
-	const error: App.Error = {
-		message: message,
-		requestId: event.locals.requestId
-	};
-
-	skError(status, error);
+	skError(status, message, { requestId: event.locals.requestId });
 }

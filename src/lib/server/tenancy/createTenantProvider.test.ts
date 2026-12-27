@@ -18,19 +18,28 @@ async function loadCreateTenantProvider(options: {
 	env?: Record<string, string | undefined>;
 }) {
 	vi.resetModules();
-	vi.doMock('$app/environment', () => ({
+	vi.doMock('$app/env', () => ({
 		building: options.building
 	}));
-	vi.doMock('$env/dynamic/private', () => ({
-		env: options.env ?? {}
+	vi.doMock('$app/env/private', () => ({
+		LOG_LEVEL: undefined,
+		NODE_ENV: undefined,
+		TENANT_JSON: undefined,
+		MONGODB_URI: undefined,
+		GUILD_ID: undefined,
+		BOT_ID: undefined,
+		TENANT_POSTGRES_URI: undefined,
+		TENANT_SQLITE_PATH: undefined,
+		TENANT_MONGO_CATALOG_URI: undefined,
+		...(options.env ?? {})
 	}));
 
 	return import('./createTenantProvider');
 }
 
 afterEach(() => {
-	vi.doUnmock('$app/environment');
-	vi.doUnmock('$env/dynamic/private');
+	vi.doUnmock('$app/env');
+	vi.doUnmock('$app/env/private');
 	vi.resetModules();
 	for (const directory of temporaryDirectories.splice(0)) {
 		rmSync(directory, { recursive: true, force: true });

@@ -1,5 +1,13 @@
 import { building } from '$app/env';
-import { env } from '$env/dynamic/private';
+import {
+	BOT_ID,
+	GUILD_ID,
+	MONGODB_URI,
+	TENANT_JSON,
+	TENANT_MONGO_CATALOG_URI,
+	TENANT_POSTGRES_URI,
+	TENANT_SQLITE_PATH
+} from '$app/env/private';
 import { DefaultTenantProvider } from './defaultTenantProvider';
 import { MongoTenantConnectionManager } from './mongoTenantConnectionManager';
 import { JsonTenantCatalog } from './sources/jsonTenantCatalog';
@@ -8,17 +16,16 @@ import type { TenantProvider } from './tenantProvider';
 
 export function createTenantProvider(): TenantProvider {
 	const unsupportedCatalogVariables = [
-		'TENANT_POSTGRES_URI',
-		'TENANT_SQLITE_PATH',
-		'TENANT_MONGO_CATALOG_URI'
+		['TENANT_POSTGRES_URI', TENANT_POSTGRES_URI],
+		['TENANT_SQLITE_PATH', TENANT_SQLITE_PATH],
+		['TENANT_MONGO_CATALOG_URI', TENANT_MONGO_CATALOG_URI]
 	] as const;
 
-	// @migration-task Rewrite dynamic env lookup manually.
-	const configuredUnsupportedCatalogs = unsupportedCatalogVariables.filter(
-		(variable) => env[variable]
-	);
+	const configuredUnsupportedCatalogs = unsupportedCatalogVariables
+		.filter(([, value]) => Boolean(value))
+		.map(([variable]) => variable);
 
-	if (env.TENANT_JSON && configuredUnsupportedCatalogs.length > 0) {
+	if (TENANT_JSON && configuredUnsupportedCatalogs.length > 0) {
 		throw new Error(
 			`Multiple tenant catalogs configured: TENANT_JSON, ${configuredUnsupportedCatalogs.join(', ')}`
 		);
@@ -33,12 +40,12 @@ export function createTenantProvider(): TenantProvider {
 		throw new Error(`Tenant catalog is not implemented: ${configuredUnsupportedCatalogs[0]}`);
 	}
 
-	const catalog = env.TENANT_JSON
-		? JsonTenantCatalog.fromFile(env.TENANT_JSON)
+	const catalog = TENANT_JSON
+		? JsonTenantCatalog.fromFile(TENANT_JSON)
 		: new SingleTenantCatalog({
-				connectionUri: env.MONGODB_URI,
-				guildId: env.GUILD_ID,
-				botId: env.BOT_ID
+				connectionUri: MONGODB_URI,
+				guildId: GUILD_ID,
+				botId: BOT_ID
 			});
 
 	return new DefaultTenantProvider(catalog, new MongoTenantConnectionManager());
