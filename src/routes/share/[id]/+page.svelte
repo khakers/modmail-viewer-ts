@@ -36,9 +36,7 @@
 			author: {
 				...message.author,
 				// remove the size param from the avatar_url if it exists
-				avatar_url: message.author.avatar_url
-					? clearSearchParams(message.author.avatar_url)
-					: undefined
+				avatar_url: clearSearchParams(message.author.avatar_url) ?? null
 			}
 		}))
 	);
@@ -105,7 +103,7 @@
 					{m.zippy_pretty_martin_radiate()}
 				</Badge>
 			{/if}
-			{#if data.thread.nfsw}
+			{#if data.thread.nsfw}
 				<Badge variant="destructive" class="ml-2">{m.sea_mellow_marmot_inspire()}</Badge>
 			{/if}
 			<div>

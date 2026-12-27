@@ -39,7 +39,7 @@
 				author: {
 					...message.author,
 					// remove the size param from the avatar_url if it exists
-					avatar_url: clearSearchParams(message.author.avatar_url)
+					avatar_url: clearSearchParams(message.author.avatar_url) ?? null
 				}
 			}))
 		};
@@ -119,7 +119,7 @@
 				<h2 class="text-xl">{thread.title}</h2>
 			{/if}
 			<ThreadStatusBadge {thread} transitionId={thread._id ?? id} />
-			{#if thread.nfsw}
+			{#if thread.nsfw}
 				<Badge variant="destructive" class="ml-2">{m.sea_mellow_marmot_inspire()}</Badge>
 			{/if}
 			<div>

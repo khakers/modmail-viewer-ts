@@ -43,10 +43,10 @@
 				<div class="absolute left-8">
 					<Avatar.Root>
 						<Avatar.Image
-							src={message.author.avatar_url}
-							alt={message.author.name[0]}
+							src={message.author.avatar_url ?? undefined}
+							alt={message.author.name?.[0] ?? '?'}
 						/>
-						<Avatar.Fallback>{message.author.name[0]}</Avatar.Fallback>
+						<Avatar.Fallback>{message.author.name?.[0] ?? '?'}</Avatar.Fallback>
 					</Avatar.Root>
 				</div>
 				<span class="text-xl font-semibold">{message.author.name}</span>

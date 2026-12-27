@@ -116,14 +116,6 @@ function message(type: ModmailThread['messages'][number]['type']) {
 		content: type,
 		message_id: type,
 		timestamp: '2026-01-01T00:00:00.000Z',
-		type,
-		open: false,
-		recipient: {
-			avatar_url: 'avatar',
-			discriminator: '1234',
-			id: 'user',
-			mod: false,
-			name: 'user'
-		}
+		type
 	};
 }

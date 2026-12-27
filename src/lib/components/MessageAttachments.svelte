@@ -1,24 +1,22 @@
 <script lang="ts">
-	import type { Attachment, OpenModmailAttachment } from '#lib/modmail';
+	import type { Attachment } from '#lib/modmail';
 	import ImageGallery from './ImageGallery.svelte';
 
-	let { attachments }: { attachments: Attachment[] | OpenModmailAttachment[] } = $props();
+	let { attachments }: { attachments: Attachment[] } = $props();
 
-	const isOpenModmailAttachment = $derived.by(() => {
-		if (attachments.length === 0) return false;
-		return 'type' in attachments[0];
-	});
-	const images = $derived(
-		attachments.filter((attachment) => attachment.content_type?.startsWith('image'))
-	);
-	const videos = $derived(
-		attachments.filter((attachment) => attachment.content_type?.startsWith('video'))
-	);
+	const isImageAttachment = (attachment: Attachment) =>
+		Boolean(
+			attachment.content_type?.startsWith('image') ||
+			(!attachment.content_type && attachment.is_image === true)
+		);
+	const isVideoAttachment = (attachment: Attachment) =>
+		Boolean(attachment.content_type?.startsWith('video'));
+
+	const images = $derived(attachments.filter(isImageAttachment));
+	const videos = $derived(attachments.filter(isVideoAttachment));
 	const other = $derived(
 		attachments.filter(
-			(attachment) =>
-				!attachment.content_type?.startsWith('image') &&
-				!attachment.content_type?.startsWith('video')
+			(attachment) => !isImageAttachment(attachment) && !isVideoAttachment(attachment)
 		)
 	);
 </script>
